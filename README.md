@@ -7,8 +7,8 @@ Three-member ML capstone exploring emergency department arrival forecasting and 
 ## Team
 | Member | Proposed lead responsibility (confirm together) |
 | --- | --- |
-| Catarina Torres | Data audit and provenance |
-| Maya Gerlach | Modeling and feature experiments |
+| Maya Gerlach | Data audit and provenance |
+| Catarina Torres | Modeling and feature experiments |
 | Camille Varendonck | Evaluation, uncertainty, and dashboard |
 
 All three members review the analysis, contribute to decisions, and understand the submitted work.
