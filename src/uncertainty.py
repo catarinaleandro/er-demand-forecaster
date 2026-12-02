@@ -34,11 +34,18 @@ def residual_intervals(forecasts, model):
     return bounds
 
 
-def build_intervals(shifts, start, end):
+def point_forecasts(shifts, start, end):
     forecasts = backtest(shifts, start, end)
     features = build_features(shifts)
     columns, estimator = ENSEMBLES[BOOSTING]
     forecasts[BOOSTING] = predict_at_origins(forecasts, shifts, features, columns, partial(tree_pipeline, estimator))
+    return forecasts
+
+
+def build_intervals(shifts, start, end):
+    forecasts = point_forecasts(shifts, start, end)
+    features = build_features(shifts)
+    columns, estimator = ENSEMBLES[BOOSTING]
 
     methods = {}
     for model in MODELS:

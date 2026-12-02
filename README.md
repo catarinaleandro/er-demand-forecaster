@@ -2,7 +2,7 @@
 
 Three-member ML capstone exploring emergency department arrival forecasting and physician staffing scenarios.
 
-**Status:** Iowa arrival audit, seasonal baselines, Poisson regression, random forest, and gradient boosting run on historical validation data. Seven-leaf boosting is the leading validation candidate. The 80% prediction intervals have been evaluated on validation. The historical staffing simulation has been evaluated on validation. The historical dashboard is available as a local Streamlit app or a standalone HTML file.
+**Status:** Iowa arrival audit, seasonal baselines, Poisson regression, random forest, and gradient boosting run on historical validation data. Seven-leaf boosting led on validation. The weekday-and-shift average had the lower MAE on the final chronological holdout. The 80% prediction intervals have been evaluated on validation. The historical staffing simulation has been evaluated on validation. The historical dashboard is available as a local Streamlit app or a standalone HTML file.
 
 ## Team
 | Member | Proposed lead responsibility (confirm together) |
@@ -95,6 +95,14 @@ python src/dashboard.py --output data/processed/dashboard/er_demand_forecaster.h
 ```
 
 Both commands accept a custom `intervals.csv` path. For Streamlit, pass it after `--`. Keep generated dashboard files local because they embed validation outcomes and forecasts.
+
+Reproduce the missing-input checks and final chronological holdout with the audited workbook:
+
+```bash
+OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python src/final_evaluation.py data/raw/uihc_ed_arrivals.xlsx --output data/processed/final-evaluation
+```
+
+See [final holdout evidence](evidence/week_14/README.md#final-holdout-and-robustness) for the locked comparison, stress tests, and decision implications.
 
 Dependencies are intentionally unpinned starter suggestions, not a tested environment. Once the first end-to-end run succeeds in a clean environment, record the Python version and freeze exact tested dependencies into a reviewed requirements-lock.txt. Add packages only when used and rerun from a clean environment before submission.
 
