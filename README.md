@@ -2,7 +2,7 @@
 
 Three-member ML capstone exploring emergency department arrival forecasting and physician staffing scenarios.
 
-**Status:** repository scaffold only. Data access, final target, forecast horizon, model choices, and course requirements remain to be confirmed. No model, results, or operational staffing recommendation is delivered yet.
+**Status:** Iowa arrival audit and seasonal baselines run on historical validation data. Learned models, uncertainty intervals, and the dashboard are pending.
 
 ## Team
 | Member | Proposed lead responsibility (confirm together) |
@@ -21,7 +21,7 @@ All three members review the analysis, contribute to decisions, and understand t
 5. Explore staffing scenarios only with explicit service-time, physician-capacity, and demand assumptions. Arrivals alone cannot establish safe staffing or patient waiting times. Treat outputs as educational scenarios requiring validation, not clinical guidance.
 
 ## Repository map
-- src/ — reusable Python code (placeholder).
+- src/ — Iowa arrival audit and baseline backtest.
 - notebooks/ — exploratory and experiment notebooks (placeholder guidance).
 - evidence/week_10/ through evidence/week_14/ — weekly evidence templates.
 - data/ — instructions only; local raw and processed data stay out of Git.
@@ -41,7 +41,13 @@ python -m pip install -r requirements.txt
 python -m jupyter lab
 ```
 
-On Windows activate with `.venv\Scripts\Activate.ps1` in PowerShell. Repository access requires an accepted collaborator invitation for teammates. Obtain data separately through its approved source; nothing is downloaded by these commands. There is no training command yet.
+On Windows activate with `.venv\Scripts\Activate.ps1` in PowerShell. Repository access requires an accepted collaborator invitation for teammates. Obtain data separately through its approved source; nothing is downloaded by these commands. Run the Iowa audit and baseline validation with a local copy of the workbook or CSV export:
+
+```bash
+python src/baselines.py data/raw/uihc_ed_arrivals.xlsx --start 2017-01-02 --end 2017-10-02 --output data/processed/baseline-validation
+```
+
+The dates define an evaluation period with an exclusive end. Each origin issues 21 forecasts using earlier shifts only. See [Week 10 evidence](evidence/week_10/README.md) for results and the reserved holdout.
 
 Dependencies are intentionally unpinned starter suggestions, not a tested environment. Once the first end-to-end run succeeds in a clean environment, record the Python version and freeze exact tested dependencies into a reviewed requirements-lock.txt. Add packages only when used and rerun from a clean environment before submission.
 

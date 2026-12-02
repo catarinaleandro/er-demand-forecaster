@@ -1,3 +1,3 @@
 # Source code
 
-Place reusable ingestion, validation, feature, modeling, and evaluation functions here. Keep data paths configurable and credentials outside code. Add executable commands to the root README when implemented. No pipeline exists yet.
+Run `baselines.py` to audit the Iowa workbook or its CSV export, aggregate hourly arrivals into eight-hour shifts, and evaluate two seasonal baselines. The [root README](../README.md#local-setup) includes the validation command.

@@ -3,6 +3,7 @@
 # After a clean successful run, pin exact versions and record the Python version.
 numpy
 pandas
+openpyxl
 scikit-learn
 matplotlib
 seaborn
