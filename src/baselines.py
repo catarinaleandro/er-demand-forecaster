@@ -90,12 +90,12 @@ def backtest(shifts, start, end):
     return pd.concat(forecasts, ignore_index=True)
 
 
-def score(forecasts):
-    paired = forecasts.dropna(subset=["actual", *MODELS])
+def score(forecasts, models=MODELS):
+    paired = forecasts.dropna(subset=["actual", *models])
     if paired.empty:
-        raise ValueError("No shifts have an observed outcome and predictions from both baselines.")
+        raise ValueError("No shifts have an observed outcome and predictions from all models.")
     rows = []
-    for model in MODELS:
+    for model in models:
         error = paired[model] - paired["actual"]
         rows.append({
             "model": model,

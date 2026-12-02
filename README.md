@@ -2,7 +2,7 @@
 
 Three-member ML capstone exploring emergency department arrival forecasting and physician staffing scenarios.
 
-**Status:** Iowa arrival audit and seasonal baselines run on historical validation data. Learned models, uncertainty intervals, and the dashboard are pending.
+**Status:** Iowa arrival audit, seasonal baselines, and the first Poisson regression run on historical validation data. Uncertainty intervals and the dashboard are pending.
 
 ## Team
 | Member | Proposed lead responsibility (confirm together) |
@@ -48,6 +48,14 @@ python src/baselines.py data/raw/uihc_ed_arrivals.xlsx --start 2017-01-02 --end 
 ```
 
 The dates define an evaluation period with an exclusive end. Each origin issues 21 forecasts using earlier shifts only. See [Week 10 evidence](evidence/week_10/README.md) for results and the reserved holdout.
+
+Run the Poisson regression against the same seasonal baselines:
+
+```bash
+python src/regression.py data/raw/uihc_ed_arrivals.xlsx --start 2017-01-02 --end 2017-10-02 --output data/processed/regression-validation
+```
+
+See [Week 11 evidence](evidence/week_11/README.md) for the regression validation results and feature timing.
 
 Dependencies are intentionally unpinned starter suggestions, not a tested environment. Once the first end-to-end run succeeds in a clean environment, record the Python version and freeze exact tested dependencies into a reviewed requirements-lock.txt. Add packages only when used and rerun from a clean environment before submission.
 
