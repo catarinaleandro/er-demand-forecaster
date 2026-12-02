@@ -15,4 +15,6 @@ Follow the course AI policy; confirm any disclosure format with the instructor. 
 
 | 2026-12-02 | OpenAI Codex | User asked to continue with prediction intervals and a high-demand check. Codex implemented signed residual and direct quantile intervals, chose a 12-origin warm-up and a pre-validation high-demand cutoff, and ran the comparison. | Checks verified point forecast equivalence, the calibration cutoff, invariance to future arrivals, ordered nonnegative bounds, and reproduced scored coverage. | Team review pending |
 
+| 2026-12-02 | OpenAI Codex | User asked to continue with the staffing scenario. Codex implemented point and upper-bound roster rules, defined illustrative capacity and cost settings, and summarized the validation results. | Checked known arithmetic cases, common scoring rows, cost units, and that changing realized arrivals did not alter requested rosters. | Team review pending |
+
 For each later use record the prompt/task summary, affected notebook/code sections, what was accepted or revised, checks performed, and reviewer. Retain non-sensitive prompt/output excerpts when required by the course. Do not invent experiments, citations, results, or human approvals. Do not upload restricted data, credentials, or confidential records to AI services.
