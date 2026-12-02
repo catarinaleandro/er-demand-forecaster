@@ -2,7 +2,7 @@
 
 Three-member ML capstone exploring emergency department arrival forecasting and physician staffing scenarios.
 
-**Status:** Iowa arrival audit, seasonal baselines, and the first Poisson regression run on historical validation data. Uncertainty intervals and the dashboard are pending.
+**Status:** Iowa arrival audit, seasonal baselines, Poisson regression, random forest, and gradient boosting run on historical validation data. Seven-leaf boosting is the leading validation candidate. Uncertainty intervals and the dashboard are pending.
 
 ## Team
 | Member | Proposed lead responsibility (confirm together) |
@@ -56,6 +56,14 @@ python src/regression.py data/raw/uihc_ed_arrivals.xlsx --start 2017-01-02 --end
 ```
 
 See [Week 11 evidence](evidence/week_11/README.md) for the regression validation results and feature timing.
+
+Run the ensemble comparison and same-configuration demand-lag ablation:
+
+```bash
+OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python src/ensembles.py data/raw/uihc_ed_arrivals.xlsx --start 2017-01-02 --end 2017-10-02 --output data/processed/ensemble-validation
+```
+
+See [Week 12 evidence](evidence/week_12/README.md) for exact model settings, validation scores, runtime, and the candidate decision.
 
 Dependencies are intentionally unpinned starter suggestions, not a tested environment. Once the first end-to-end run succeeds in a clean environment, record the Python version and freeze exact tested dependencies into a reviewed requirements-lock.txt. Add packages only when used and rerun from a clean environment before submission.
 

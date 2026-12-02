@@ -32,10 +32,11 @@ def build_features(shifts):
     }, index=dates)
 
 
-def add_regression(forecasts, shifts):
-    features = build_features(shifts)
+def predict_at_origins(forecasts, shifts, features, columns, estimator_factory):
+    """Fit on complete historical rows and preserve the shared forecast grid."""
+    features = features.dropna()
     training = features.assign(actual=shifts).dropna()
-    predictions = pd.Series(np.nan, index=forecasts.index, name=MODEL)
+    predictions = pd.Series(np.nan, index=forecasts.index)
     for origin, week in forecasts.groupby("forecast_origin"):
         history = training.loc[training.index < origin]
         future = features.reindex(pd.DatetimeIndex(week["target_shift"]))
@@ -43,14 +44,23 @@ def add_regression(forecasts, shifts):
         if history.empty or not available.any():
             continue
 
-        preprocessing = ColumnTransformer([
-            ("calendar", OneHotEncoder(handle_unknown="ignore"), CATEGORICAL),
-            ("numeric", StandardScaler(), NUMERIC),
-        ])
-        model = make_pipeline(preprocessing, PoissonRegressor(alpha=ALPHA, max_iter=1000))
-        model.fit(history[FEATURES], history["actual"])
-        predictions.loc[week.index[available]] = model.predict(future.loc[available, FEATURES])
+        model = estimator_factory()
+        model.fit(history[columns], history["actual"])
+        predictions.loc[week.index[available]] = model.predict(future.loc[available, columns])
 
+    return predictions
+
+
+def poisson_pipeline():
+    preprocessing = ColumnTransformer([
+        ("calendar", OneHotEncoder(handle_unknown="ignore"), CATEGORICAL),
+        ("numeric", StandardScaler(), NUMERIC),
+    ])
+    return make_pipeline(preprocessing, PoissonRegressor(alpha=ALPHA, max_iter=1000))
+
+
+def add_regression(forecasts, shifts):
+    predictions = predict_at_origins(forecasts, shifts, build_features(shifts), FEATURES, poisson_pipeline)
     return forecasts.assign(**{MODEL: predictions})
 
 
