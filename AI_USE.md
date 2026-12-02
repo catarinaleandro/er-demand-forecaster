@@ -17,4 +17,6 @@ Follow the course AI policy; confirm any disclosure format with the instructor. 
 
 | 2026-12-02 | OpenAI Codex | User asked to continue with the staffing scenario. Codex implemented point and upper-bound roster rules, defined illustrative capacity and cost settings, and summarized the validation results. | Checked known arithmetic cases, common scoring rows, cost units, and that changing realized arrivals did not alter requested rosters. | Team review pending |
 
+| 2026-12-02 | OpenAI Codex | User asked to continue with the dashboard. Codex built the historical week and model selector, parameterized scenario views, and offline HTML export. | Compared default and sensitivity outputs with the staffing results, generated HTML from the validation files, and checked filter handlers with a simulated DOM. Streamlit installation and a visual browser run were unavailable in the execution environment. | Team review pending |
+
 For each later use record the prompt/task summary, affected notebook/code sections, what was accepted or revised, checks performed, and reviewer. Retain non-sensitive prompt/output excerpts when required by the course. Do not invent experiments, citations, results, or human approvals. Do not upload restricted data, credentials, or confidential records to AI services.

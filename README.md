@@ -2,7 +2,7 @@
 
 Three-member ML capstone exploring emergency department arrival forecasting and physician staffing scenarios.
 
-**Status:** Iowa arrival audit, seasonal baselines, Poisson regression, random forest, and gradient boosting run on historical validation data. Seven-leaf boosting is the leading validation candidate. The 80% prediction intervals have been evaluated on validation. The historical staffing simulation has been evaluated on validation. The dashboard is pending.
+**Status:** Iowa arrival audit, seasonal baselines, Poisson regression, random forest, and gradient boosting run on historical validation data. Seven-leaf boosting is the leading validation candidate. The 80% prediction intervals have been evaluated on validation. The historical staffing simulation has been evaluated on validation. The historical dashboard is available as a local Streamlit app or a standalone HTML file.
 
 ## Team
 | Member | Proposed lead responsibility (confirm together) |
@@ -81,6 +81,20 @@ python src/staffing.py data/processed/interval-validation/intervals.csv \
 ```
 
 The capacity and cost inputs are hypothetical. See [Week 13 evidence](evidence/week_13/README.md#historical-staffing-simulation) for the policy comparison and limitations.
+
+Open the historical dashboard after generating `data/processed/interval-validation/intervals.csv`:
+
+```bash
+python -m streamlit run src/dashboard.py
+```
+
+For an offline demo, generate one self-contained HTML file and open it in a browser:
+
+```bash
+python src/dashboard.py --output data/processed/dashboard/er_demand_forecaster.html
+```
+
+Both commands accept a custom `intervals.csv` path. For Streamlit, pass it after `--`. Keep generated dashboard files local because they embed validation outcomes and forecasts.
 
 Dependencies are intentionally unpinned starter suggestions, not a tested environment. Once the first end-to-end run succeeds in a clean environment, record the Python version and freeze exact tested dependencies into a reviewed requirements-lock.txt. Add packages only when used and rerun from a clean environment before submission.
 

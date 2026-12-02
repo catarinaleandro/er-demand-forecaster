@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ER Demand Forecaster</title>
+  <style>
+    :root { color-scheme: light; font-family: Geist, Inter, system-ui, sans-serif; color: #142d3a; background: #eef3f3; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 1260px; padding: 38px 36px; margin: auto; }
+    header { margin-bottom: 24px; }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: clamp(30px, 4vw, 49px); letter-spacing: -.055em; line-height: 1.1; }
+    h2 { font-size: 21px; letter-spacing: -.025em; }
+    p, .meta { color: #485f6a; font-size: 14px; line-height: 1.55; }
+    header p { margin-top: 8px; }
+    .panel { background: #fff; border: 1px solid #d9e5e5; border-radius: 14px; padding: 20px 22px; margin-bottom: 16px; }
+    .filters { display: grid; grid-template-columns: 1.1fr 1.2fr 1fr 1fr; gap: 16px; }
+    label { display: grid; gap: 7px; min-width: 0; font-size: 13px; font-weight: 650; }
+    select { width: 100%; background: #fff; padding: 9px; border: 1px solid #a7bdc3; border-radius: 7px; color: inherit; font: inherit; }
+    select:focus-visible, canvas:focus-visible { outline: 2px solid #007961; outline-offset: 2px; }
+    .section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 5px 18px; margin: 13px 0 4px; font-size: 13px; color: #425763; }
+    .legend span::before { content: ''; display: inline-block; width: 15px; height: 4px; margin-right: 6px; vertical-align: middle; background: var(--swatch); }
+    .chart-wrap { position: relative; }
+    canvas { width: 100%; height: 270px; display: block; }
+    .tooltip { position: absolute; padding: 8px 10px; background: #142d3a; color: white; border-radius: 6px; font-size: 12px; line-height: 1.45; white-space: pre-line; pointer-events: none; }
+    .note { margin-top: 10px; background: #fff6e4; color: #614a23; padding: 10px 12px; border-radius: 7px; }
+    .scenarios { display: grid; gap: 15px; margin-top: 14px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+    caption { text-align: left; padding-bottom: 8px; font-weight: 650; color: #334d58; }
+    th, td { text-align: right; padding: 8px; border-bottom: 1px solid #e2ebeb; }
+    th:first-child, td:first-child { text-align: left; }
+    thead th { background: #eff5f5; font-weight: 650; color: #294552; }
+    tbody tr:first-child { background: #e8f6f0; }
+    .method { margin-top: 12px; }
+    summary { cursor: pointer; color: #285466; font-size: 13px; }
+    @media (max-width: 680px) {
+      main { padding: 24px 14px; }
+      .panel { padding: 14px; }
+      .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      canvas { height: 230px; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>ER Demand Forecaster</h1>
+    <p>University of Iowa Hospitals and Clinics · Historical forecast and physician-capacity simulation</p>
+  </header>
+  <section class="panel filters" aria-label="Forecast and staffing controls">
+    <label>Forecast week <select id="week"></select></label>
+    <label>Model shown <select id="model"></select></label>
+    <label>Arrivals per physician <select id="capacity"></select></label>
+    <label>Shortage-to-excess cost <select id="ratio"></select></label>
+  </section>
+  <section class="panel" aria-labelledby="forecast-heading">
+    <div class="section-head"><h2 id="forecast-heading">Arrivals by eight-hour shift</h2><span class="meta" id="coverage"></span></div>
+    <div class="legend" aria-hidden="true">
+      <span style="--swatch:#00785f">Point forecast</span><span style="--swatch:#bde6d8">80% prediction interval</span><span style="--swatch:#344d66">Observed arrivals</span>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="chart" role="img" aria-label="Historical arrival forecast and its prediction interval. A data table follows." tabindex="0"></canvas>
+      <output id="tooltip" class="tooltip" hidden></output>
+    </div>
+    <p class="note" id="peak-note" hidden></p>
+    <details class="method"><summary>View shift-level chart data</summary><div id="shift-data" class="table-wrap"></div></details>
+  </section>
+  <section class="panel" aria-labelledby="staffing-heading">
+    <div class="section-head"><h2 id="staffing-heading">Staffing scenario comparison</h2><span class="meta" id="assumptions"></span></div>
+    <div class="scenarios" id="scenarios" aria-live="polite"></div>
+    <p class="method">Relative cost weights arrivals above capacity by the selected shortage ratio and adds unused capacity, then divides by assumed arrivals per physician. Results are historical illustrations based on arrival counts and hypothetical capacity.</p>
+  </section>
+</main>
+<script id="dashboard-data" type="application/json">__DASHBOARD_DATA__</script>
+<script>
+  const data = JSON.parse(document.querySelector('#dashboard-data').textContent);
+  const labels = {boosting_7_leaves: 'Gradient boosting', weekday_shift_mean: 'Weekday + shift average'};
+  const controls = Object.fromEntries(['week', 'model', 'capacity', 'ratio'].map(id => [id, document.getElementById(id)]));
+  const canvas = document.querySelector('#chart');
+  const tooltip = document.querySelector('#tooltip');
+  const integer = new Intl.NumberFormat('en-US');
+  const decimal = new Intl.NumberFormat('en-US', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+  let chartPoints = [];
+
+  function dateLabel(value) {
+    const [year, month, day] = value.slice(0, 10).split('-').map(Number);
+    return new Intl.DateTimeFormat('en-US', {month: 'short', day: 'numeric', timeZone: 'UTC'}).format(new Date(Date.UTC(year, month - 1, day)));
+  }
+
+  function setup(select, values, selected, text) {
+    select.replaceChildren(...values.map(value => new Option(text(value), value)));
+    select.value = selected;
+  }
+
+  function table(caption, headings, rows) {
+    const result = document.createElement('table');
+    result.createCaption().textContent = caption;
+    const header = result.createTHead().insertRow();
+    headings.forEach(heading => {
+      const cell = document.createElement('th');
+      cell.scope = 'col';
+      cell.textContent = heading;
+      header.append(cell);
+    });
+    const body = result.createTBody();
+    rows.forEach(values => {
+      const row = body.insertRow();
+      values.forEach(value => { row.insertCell().textContent = value; });
+    });
+    const wrapper = document.createElement('div');
+    wrapper.className = 'table-wrap';
+    wrapper.append(result);
+    return wrapper;
+  }
+
+  function draw(rows) {
+    const {width, height} = canvas.getBoundingClientRect();
+    if (!width || !height) return;
+    const scale = window.devicePixelRatio || 1;
+    canvas.width = width * scale;
+    canvas.height = height * scale;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(scale, scale);
+    const left = 37, right = width - 14, bottom = height - 29, top = 12;
+    const ymax = Math.max(20, 20 * Math.ceil(Math.max(...rows.map(r => Math.max(r.upper, r.actual))) / 20));
+    const y = value => bottom - value * (bottom - top) / ymax;
+    const x = index => left + index * (right - left) / Math.max(1, rows.length - 1);
+    chartPoints = rows.map((row, index) => ({x: x(index), row}));
+    ctx.font = '12px system-ui';
+    ctx.fillStyle = '#485f6a';
+    for (let step = 0; step <= 4; step++) {
+      const tick = ymax * step / 4;
+      ctx.beginPath(); ctx.moveTo(left, y(tick)); ctx.lineTo(right, y(tick));
+      ctx.strokeStyle = '#e1ebec'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.textAlign = 'right'; ctx.fillText(integer.format(tick), left - 7, y(tick) + 4);
+    }
+    const path = (key, reverse = false) => {
+      const indices = rows.map((_, index) => index);
+      if (reverse) indices.reverse();
+      indices.forEach(index => ctx.lineTo(x(index), y(rows[index][key])));
+    };
+    ctx.beginPath(); path('upper'); path('lower', true); ctx.closePath();
+    ctx.fillStyle = '#c7ebdf'; ctx.fill();
+    for (const [key, color, dash] of [['forecast', '#00785f', []], ['actual', '#344d66', [5, 3]]]) {
+      ctx.beginPath(); path(key); ctx.setLineDash(dash); ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
+    }
+    ctx.setLineDash([]); ctx.textAlign = 'center'; ctx.fillStyle = '#485f6a';
+    const dayStep = width < 450 ? 6 : 3;
+    rows.forEach((row, index) => {
+      if (index % dayStep === 0) ctx.fillText(dateLabel(row.target_shift), x(index), bottom + 20);
+    });
+  }
+
+  function activeWeek() {
+    return data.weeks.find(week => week.origin === controls.week.value);
+  }
+
+  function render() {
+    const week = activeWeek();
+    const rows = week.curves[controls.model.value];
+    const covered = rows.filter(row => row.actual >= row.lower && row.actual <= row.upper).length;
+    document.querySelector('#coverage').textContent = `${covered} of ${rows.length} shifts inside the interval`;
+    document.querySelector('#shift-data').replaceChildren(table('Selected forecast week', ['Shift start', 'Forecast', 'Lower', 'Upper', 'Observed'], rows.map(row => [
+      row.target_shift.slice(0, 16), decimal.format(row.forecast), decimal.format(row.lower), decimal.format(row.upper), integer.format(row.actual),
+    ])));
+    const capacity = Number(controls.capacity.value), ratio = Number(controls.ratio.value);
+    document.querySelector('#assumptions').textContent = `${capacity} arrivals per physician per shift · ${ratio}:1 shortage-to-excess cost`;
+    const headings = ['Policy', 'Physician-shifts', 'Shortage shifts', 'Arrivals above capacity', 'Excess physician-shifts', 'Relative cost'];
+    const scenarios = (source, scope) => {
+      const filtered = source.filter(row => row.patients_per_physician === capacity && row.shortage_to_excess_cost_ratio === ratio);
+      return table(`${scope} · ${filtered[0].scored_shifts} shifts`, headings, filtered.map(row => [
+        `${labels[row.model]} · ${row.policy === 'point' ? 'Point' : 'Upper bound'}`, integer.format(row.physician_shifts), integer.format(row.shortage_shifts),
+        integer.format(row.arrivals_above_capacity), integer.format(row.excess_whole_physician_shifts), decimal.format(row.relative_cost),
+      ]));
+    };
+    document.querySelector('#scenarios').replaceChildren(scenarios(week.staffing, 'Selected forecast week'), scenarios(data.overall, 'All evaluated weeks'));
+    tooltip.hidden = true;
+    draw(rows);
+  }
+
+  canvas.addEventListener('pointermove', event => {
+    if (!chartPoints.length) return;
+    const point = chartPoints.reduce((a, b) => Math.abs(a.x - event.offsetX) < Math.abs(b.x - event.offsetX) ? a : b);
+    const row = point.row;
+    tooltip.textContent = `${row.target_shift.slice(0, 16)}\nObserved ${row.actual} · Forecast ${decimal.format(row.forecast)}\n80% interval ${decimal.format(row.lower)}–${decimal.format(row.upper)}`;
+    tooltip.hidden = false;
+    tooltip.style.left = `${Math.max(0, Math.min(point.x + 12, canvas.clientWidth - tooltip.offsetWidth))}px`;
+    tooltip.style.top = '12px';
+  });
+  canvas.addEventListener('pointerleave', () => { tooltip.hidden = true; });
+  const weeks = data.weeks.map(week => week.origin);
+  if (data.peak) {
+    const {threshold, count, misses} = data.peak;
+    const note = document.querySelector('#peak-note');
+    note.textContent = `On high-demand shifts, observed arrivals exceeded the calibrated boosting upper bound ${Math.round(100 * misses / count)}% of the time (${misses} of ${count} evaluated shifts with at least ${threshold} arrivals).`;
+    note.hidden = false;
+  }
+  setup(controls.week, weeks, weeks.at(-1), dateLabel);
+  setup(controls.model, Object.keys(labels), 'boosting_7_leaves', value => labels[value]);
+  setup(controls.capacity, data.capacities, 10, String);
+  setup(controls.ratio, data.ratios, 3, value => `${value}:1`);
+  Object.values(controls).forEach(control => control.addEventListener('change', render));
+  render();
+  new ResizeObserver(() => draw(activeWeek().curves[controls.model.value])).observe(canvas);
+</script>
+</body>
+</html>

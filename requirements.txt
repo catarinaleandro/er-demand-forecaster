@@ -8,4 +8,5 @@ scikit-learn
 matplotlib
 seaborn
 jupyterlab
+streamlit>=1.56
 # Add statsmodels, pyarrow, or dashboard packages only when actually needed.
