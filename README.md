@@ -104,6 +104,12 @@ OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python src/final_evaluation.py data/raw
 
 See [final holdout evidence](evidence/week_14/README.md#final-holdout-and-robustness) for the locked comparison, stress tests, and decision implications.
 
+The [Vercel dashboard](https://er-demand-forecaster.vercel.app/) accepts the existing offline HTML export through a local file picker. The browser extracts the forecast data from the export without executing its scripts. The hosted build has an empty dataset and a content security policy that blocks network requests from the app. Generate that hosted build with:
+
+```bash
+python src/dashboard.py --hosted-shell --output /tmp/er-demand-forecaster/index.html
+```
+
 Dependencies are intentionally unpinned starter suggestions, not a tested environment. Once the first end-to-end run succeeds in a clean environment, record the Python version and freeze exact tested dependencies into a reviewed requirements-lock.txt. Add packages only when used and rerun from a clean environment before submission.
 
 ## Coursework alignment

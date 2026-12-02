@@ -29,6 +29,10 @@
     .note { margin-top: 10px; background: #fff6e4; color: #614a23; padding: 10px 12px; border-radius: 7px; }
     .scenarios { display: grid; gap: 15px; margin-top: 14px; }
     .table-wrap { overflow-x: auto; }
+    .import { max-width: 620px; }
+    .import h2 { margin-bottom: 8px; }
+    .import input { margin-top: 8px; font: inherit; }
+    .import-status { margin-top: 8px; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
     caption { text-align: left; padding-bottom: 8px; font-weight: 650; color: #334d58; }
     th, td { text-align: right; padding: 8px; border-bottom: 1px solid #e2ebeb; }
@@ -51,6 +55,13 @@
     <h1>ER Demand Forecaster</h1>
     <p>University of Iowa Hospitals and Clinics · Historical forecast and physician-capacity simulation</p>
   </header>
+  <section id="local-import" class="panel import" aria-labelledby="import-heading" hidden>
+    <h2 id="import-heading">Load the historical dashboard</h2>
+    <p>Select your exported <strong>er_demand_forecaster.html</strong> file. The app reads it in this browser and keeps the data on your device.</p>
+    <label>Dashboard file <input id="local-file" type="file" accept=".html,text/html"></label>
+    <p id="import-status" class="import-status" role="status"></p>
+  </section>
+  <div id="dashboard-content" hidden>
   <section class="panel filters" aria-label="Forecast and staffing controls">
     <label>Forecast week <select id="week"></select></label>
     <label>Model shown <select id="model"></select></label>
@@ -74,10 +85,11 @@
     <div class="scenarios" id="scenarios" aria-live="polite"></div>
     <p class="method">Relative cost weights arrivals above capacity by the selected shortage ratio and adds unused capacity, then divides by assumed arrivals per physician. Results are historical illustrations based on arrival counts and hypothetical capacity.</p>
   </section>
+  </div>
 </main>
 <script id="dashboard-data" type="application/json">__DASHBOARD_DATA__</script>
 <script>
-  const data = JSON.parse(document.querySelector('#dashboard-data').textContent);
+  let data = JSON.parse(document.querySelector('#dashboard-data').textContent);
   const labels = {boosting_7_leaves: 'Gradient boosting', weekday_shift_mean: 'Weekday + shift average'};
   const controls = Object.fromEntries(['week', 'model', 'capacity', 'ratio'].map(id => [id, document.getElementById(id)]));
   const canvas = document.querySelector('#chart');
@@ -192,20 +204,55 @@
     tooltip.style.top = '12px';
   });
   canvas.addEventListener('pointerleave', () => { tooltip.hidden = true; });
-  const weeks = data.weeks.map(week => week.origin);
-  if (data.peak) {
-    const {threshold, count, misses} = data.peak;
+  const importer = document.querySelector('#local-import');
+  const content = document.querySelector('#dashboard-content');
+  function showDashboard() {
+    const weeks = data.weeks.map(week => week.origin);
     const note = document.querySelector('#peak-note');
-    note.textContent = `On high-demand shifts, observed arrivals exceeded the calibrated boosting upper bound ${Math.round(100 * misses / count)}% of the time (${misses} of ${count} evaluated shifts with at least ${threshold} arrivals).`;
-    note.hidden = false;
+    note.hidden = !data.peak;
+    if (data.peak) {
+      const {threshold, count, misses} = data.peak;
+      note.textContent = `On high-demand shifts, observed arrivals exceeded the calibrated boosting upper bound ${Math.round(100 * misses / count)}% of the time (${misses} of ${count} evaluated shifts with at least ${threshold} arrivals).`;
+    }
+    setup(controls.week, weeks, weeks.at(-1), dateLabel);
+    setup(controls.model, Object.keys(labels), 'boosting_7_leaves', value => labels[value]);
+    setup(controls.capacity, data.capacities, 10, String);
+    setup(controls.ratio, data.ratios, 3, value => `${value}:1`);
+    content.hidden = false;
+    render();
   }
-  setup(controls.week, weeks, weeks.at(-1), dateLabel);
-  setup(controls.model, Object.keys(labels), 'boosting_7_leaves', value => labels[value]);
-  setup(controls.capacity, data.capacities, 10, String);
-  setup(controls.ratio, data.ratios, 3, value => `${value}:1`);
+
+  async function loadLocalFile(event) {
+    const [file] = event.currentTarget.files;
+    if (!file) return;
+    const status = document.querySelector('#import-status');
+    try {
+      if (file.size > 10_000_000) throw new Error('The dashboard file exceeds 10 MB.');
+      const html = await file.text();
+      const block = html.match(/<script id="dashboard-data" type="application\/json">([\s\S]*?)<\/script>/);
+      const candidate = block && JSON.parse(block[1]);
+      if (!candidate?.weeks?.length || !candidate.overall?.length || !candidate.capacities?.includes(10) || !candidate.ratios?.includes(3)) {
+        throw new Error('Choose the HTML file exported by the ER Demand Forecaster.');
+      }
+      data = candidate;
+      showDashboard();
+      status.textContent = '';
+    } catch (error) {
+      content.hidden = true;
+      status.textContent = error.message;
+    }
+  }
+
   Object.values(controls).forEach(control => control.addEventListener('change', render));
-  render();
-  new ResizeObserver(() => draw(activeWeek().curves[controls.model.value])).observe(canvas);
+  if (data) {
+    showDashboard();
+  } else {
+    importer.hidden = false;
+    document.querySelector('#local-file').addEventListener('change', loadLocalFile);
+  }
+  new ResizeObserver(() => {
+    if (!content.hidden) draw(activeWeek().curves[controls.model.value]);
+  }).observe(canvas);
 </script>
 </body>
 </html>

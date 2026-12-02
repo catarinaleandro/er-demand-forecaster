@@ -15,6 +15,13 @@ TEMPLATE = Path(__file__).with_name("dashboard.html")
 DEFAULT_INPUT = ROOT / "data" / "processed" / "interval-validation" / "intervals.csv"
 
 
+def make_hosted_dashboard():
+    template = TEMPLATE.read_text(encoding="utf-8")
+    csp = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'"
+    policy = f'<meta http-equiv="Content-Security-Policy" content="{csp}">'
+    return template.replace("<head>", f"<head>\n  {policy}", 1).replace("__DASHBOARD_DATA__", "null", 1)
+
+
 def make_dashboard(interval_file):
     intervals = pd.read_csv(interval_file)
     outcomes, full_summary = simulate(intervals, DEFAULT_CAPACITIES, DEFAULT_COST_RATIOS)
@@ -60,11 +67,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("intervals", type=Path, nargs="?", default=DEFAULT_INPUT)
     parser.add_argument("--output", type=Path, help="Write a standalone dashboard HTML file")
+    parser.add_argument("--hosted-shell", action="store_true", help="Export an HTML app that reads local results in the browser")
     args = parser.parse_args()
 
+    if args.hosted_shell and not args.output:
+        parser.error("--hosted-shell requires --output")
     if args.output:
         try:
-            html = make_dashboard(args.intervals)
+            html = make_hosted_dashboard() if args.hosted_shell else make_dashboard(args.intervals)
             args.output.parent.mkdir(parents=True, exist_ok=True)
             args.output.write_text(html, encoding="utf-8")
         except (KeyError, TypeError, ValueError, OSError) as error:
