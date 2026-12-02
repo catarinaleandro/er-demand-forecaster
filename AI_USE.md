@@ -23,4 +23,6 @@ Follow the course AI policy; confirm any disclosure format with the instructor. 
 
 | 2026-12-02 | OpenAI Codex | User requested a Vercel app with the real data. Codex added a local file picker and deployed the data-free shell after checking the package's published license information and dataset documentation. | Verified the generated shell contains no forecast payload and that the browser-side loader processes the real 27-week export in a simulated DOM. | Team review pending |
 
+| 2026-12-02 | OpenAI Codex | User confirmed permission to host the Iowa validation dashboard. Codex deployed the preloaded historical export to Vercel. | Verified the export contains 27 validation weeks, no holdout dates, and the same default simulated cost of 599.4. Vercel reported the production deployment ready. | Team review pending |
+
 For each later use record the prompt/task summary, affected notebook/code sections, what was accepted or revised, checks performed, and reviewer. Retain non-sensitive prompt/output excerpts when required by the course. Do not invent experiments, citations, results, or human approvals. Do not upload restricted data, credentials, or confidential records to AI services.

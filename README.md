@@ -104,7 +104,7 @@ OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python src/final_evaluation.py data/raw
 
 See [final holdout evidence](evidence/week_14/README.md#final-holdout-and-robustness) for the locked comparison, stress tests, and decision implications.
 
-The [Vercel dashboard](https://er-demand-forecaster.vercel.app/) accepts the existing offline HTML export through a local file picker. The browser extracts the forecast data from the export without executing its scripts. The hosted build has an empty dataset and a content security policy that blocks network requests from the app. Generate that hosted build with:
+The [Vercel dashboard](https://er-demand-forecaster.vercel.app/) opens with the 27 historical validation weeks after the project owner confirmed permission to host the results. The deployment contains the dashboard export with eight-hour aggregates and forecast results. The source workbook and final holdout results are kept local. For a local-file-only deployment, generate the empty hosted shell with:
 
 ```bash
 python src/dashboard.py --hosted-shell --output /tmp/er-demand-forecaster/index.html
