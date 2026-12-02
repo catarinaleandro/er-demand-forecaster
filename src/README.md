@@ -5,3 +5,5 @@ Run `baselines.py` to audit the Iowa workbook or its CSV export, aggregate hourl
 Run `regression.py` to fit and score the first regularized Poisson regression against both baselines. The root README includes the matching validation dates and command.
 
 Run `ensembles.py` to compare random forest and histogram gradient boosting with the earlier models and test the contribution of demand lags on matched forecast dates.
+
+Run `uncertainty.py` to evaluate rolling residual and direct quantile intervals and measure upper-bound misses on high-demand shifts.

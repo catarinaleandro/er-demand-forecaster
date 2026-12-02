@@ -13,4 +13,6 @@ Follow the course AI policy; confirm any disclosure format with the instructor. 
 
 | 2026-12-02 | OpenAI Codex | User asked to continue the coursework-aligned comparison. Codex implemented and ran random forest, two boosting configurations, and a matched demand-lag ablation. | Automated checks reproduced the previous forecasts, verified the same 39 origins and 819 shifts, checked the 21-shift issue-time leakage case, and confirmed exclusion of the holdout from model scoring. | Team review pending |
 
+| 2026-12-02 | OpenAI Codex | User asked to continue with prediction intervals and a high-demand check. Codex implemented signed residual and direct quantile intervals, chose a 12-origin warm-up and a pre-validation high-demand cutoff, and ran the comparison. | Checks verified point forecast equivalence, the calibration cutoff, invariance to future arrivals, ordered nonnegative bounds, and reproduced scored coverage. | Team review pending |
+
 For each later use record the prompt/task summary, affected notebook/code sections, what was accepted or revised, checks performed, and reviewer. Retain non-sensitive prompt/output excerpts when required by the course. Do not invent experiments, citations, results, or human approvals. Do not upload restricted data, credentials, or confidential records to AI services.
