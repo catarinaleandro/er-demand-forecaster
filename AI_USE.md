@@ -9,4 +9,6 @@ Follow the course AI policy; confirm any disclosure format with the instructor. 
 
 | 2026-12-02 | OpenAI Codex | User asked to proceed to the first regression. Codex selected a fixed Poisson penalty, implemented the expanding-window backtest in `src/regression.py`, and documented the comparison with the baselines. | Automated checks compared workbook and CSV forecasts, confirmed matching baseline scores, verified lag alignment and tested forecast invariance when future arrivals change. | Team review pending |
 
+| 2026-12-02 | OpenAI Codex | User asked to align the capstone with the coursework repository where applicable. Codex compared the briefs and problem sets, documented the mapping, and added weekly MAE variability to the score output. | Reran the comparison, reproduced the earlier aggregate scores, and independently recalculated the weekly standard deviations from generated forecasts. | Team review pending |
+
 For each later use record the prompt/task summary, affected notebook/code sections, what was accepted or revised, checks performed, and reviewer. Retain non-sensitive prompt/output excerpts when required by the course. Do not invent experiments, citations, results, or human approvals. Do not upload restricted data, credentials, or confidential records to AI services.

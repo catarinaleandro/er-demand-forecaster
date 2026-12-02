@@ -94,6 +94,8 @@ def score(forecasts, models=MODELS):
     paired = forecasts.dropna(subset=["actual", *models])
     if paired.empty:
         raise ValueError("No shifts have an observed outcome and predictions from all models.")
+    absolute_errors = paired[models].sub(paired["actual"], axis=0).abs()
+    weekly_mae = absolute_errors.groupby(paired["forecast_origin"]).mean()
     rows = []
     for model in models:
         error = paired[model] - paired["actual"]
@@ -104,6 +106,9 @@ def score(forecasts, models=MODELS):
             "scored_shifts": len(paired),
             "attempted_shifts": len(forecasts),
             "available_predictions": int(forecasts[model].notna().sum()),
+            "scored_origins": len(weekly_mae),
+            "mean_origin_mae": weekly_mae[model].mean(),
+            "sd_origin_mae": weekly_mae[model].std(),
         })
     return pd.DataFrame(rows).sort_values("mae", ignore_index=True)
 

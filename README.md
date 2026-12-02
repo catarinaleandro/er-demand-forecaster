@@ -59,6 +59,15 @@ See [Week 11 evidence](evidence/week_11/README.md) for the regression validation
 
 Dependencies are intentionally unpinned starter suggestions, not a tested environment. Once the first end-to-end run succeeds in a clean environment, record the Python version and freeze exact tested dependencies into a reviewed requirements-lock.txt. Add packages only when used and rerun from a clean environment before submission.
 
+## Coursework alignment
+
+| Coursework | ER forecast evaluation |
+| --- | --- |
+| [Problem Set 01](https://github.com/catarinaleandro/ai-machine-learning-coursework/blob/4f7d7ad49afe9b409321a7098c7de05147ff6463/problem-sets/problem-set-01/README.md) compares regression to a simple baseline using validation MAE and RMSE, with subgroup error analysis. | Compare the historical weekday-and-shift average, last week's same shift, and learned models on the same observed shifts. Use MAE as the primary metric, RMSE for larger errors, and break down errors by shift and forecast day. Both pooled errors are in arrivals per eight-hour shift. |
+| [Problem Set 03](https://github.com/catarinaleandro/ai-machine-learning-coursework/blob/4f7d7ad49afe9b409321a7098c7de05147ff6463/problem-sets/problem-set-03/README.md) uses validation variability, controlled feature comparisons, and a final test after model selection. | Report the mean and sample standard deviation of MAE across weekly forecast origins. Track model settings, feature sets, dates, runtime, and validation results for model experiments. Use matched origins for feature ablations. Reserve the final holdout for the locked evaluation. |
+| [BookingGuard](https://github.com/catarinaleandro/ai-machine-learning-coursework/blob/4f7d7ad49afe9b409321a7098c7de05147ff6463/exercise-03-booking-guard/README.md) specifies a prediction moment, time-aware validation, and a policy sensitivity analysis. | Refit the model and preprocessing using only data available at each forecast issue time. For the staffing simulation, compare the same policies under different shortage and excess costs and assumed physician capacity. |
+| [HomeValue](https://github.com/catarinaleandro/ai-machine-learning-coursework/blob/4f7d7ad49afe9b409321a7098c7de05147ff6463/exercise-01-homevalue/README.md) uses RMSLE for proportional property-price errors. BookingGuard evaluates cancellation probabilities with log loss and AUC. | Evaluate arrival counts with the capstone's MAE, RMSE, and seasonal MASE. Evaluate proposed prediction intervals with coverage and width. Probability metrics apply only if a separate binary high-demand alert is evaluated. |
+
 ## Team workflow
 Create a branch for each task, make focused commits, and open a pull request describing the change and validation. Ask another member to review before merging into main. Keep weekly evidence current and update [AI_USE.md](AI_USE.md) whenever AI assists. Clear notebook outputs containing restricted content before committing; inspect staged changes, including screenshots and attachments.
 
