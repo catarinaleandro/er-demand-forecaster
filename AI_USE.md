@@ -27,4 +27,6 @@ Follow the course AI policy; confirm any disclosure format with the instructor. 
 
 | 2026-12-02 | OpenAI Codex | User asked to improve the live dashboard design. Codex reorganized the forecast and staffing controls, added a weekly forecast summary, and implemented a staffing period switch. | Rebuilt with the identical historical data payload and checked the week, model, capacity, cost and scope controls against the existing scenario results. | Team review pending |
 
+| 2026-12-03 | OpenAI Codex | User asked to make the dashboard easy to understand. Codex clarified the historical replay, added a worked example from the selected week, and made the holdout-winning baseline and selected week the opening defaults. | Verified the historical data payload matched the previous release and tested the example, model choice, validation scope, and scenario controls against the existing calculations. | Team review pending |
+
 For each later use record the prompt/task summary, affected notebook/code sections, what was accepted or revised, checks performed, and reviewer. Retain non-sensitive prompt/output excerpts when required by the course. Do not invent experiments, citations, results, or human approvals. Do not upload restricted data, credentials, or confidential records to AI services.

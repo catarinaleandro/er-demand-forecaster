@@ -30,6 +30,7 @@
     h3 { margin: 0; font-size: 16px; letter-spacing: -.015em; }
     p, .meta { color: var(--muted); font-size: 14px; line-height: 1.55; }
     .hero p { margin-top: 9px; color: #c2d8d8; }
+    .hero .purpose { max-width: 63ch; margin-top: 13px; color: #f0f8f7; font-size: 16px; }
     .hero-period { padding-left: 17px; border-left: 1px solid #68908e; }
     .hero-period span, .hero-period strong { display: block; }
     .hero-period span { color: #c2d8d8; font-size: 12px; margin-bottom: 4px; }
@@ -37,7 +38,7 @@
     .panel { background: #fff; border: 1px solid var(--line); border-radius: 17px; padding: 23px 26px; box-shadow: 0 3px 10px #15312e08; }
     .forecast-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(236px, 27%); gap: 18px; margin-bottom: 18px; }
     .forecast, .staffing { min-width: 0; }
-    .filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 12px; }
     .section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 15px 20px; }
     .section-head .filters { flex: 0 1 340px; }
     label { display: grid; gap: 6px; min-width: 0; color: #40565c; font-size: 12px; font-weight: 640; }
@@ -47,6 +48,7 @@
     .legend span::before { content: ''; display: inline-block; width: 17px; margin-right: 6px; vertical-align: middle; border-top: 2px solid var(--teal); }
     .legend .band::before { height: 9px; border: 0; background: var(--band); border-radius: 2px; }
     .legend .observed::before { border-top: 2px dashed var(--actual); }
+    .chart-help { margin-top: 5px; font-size: 13px; }
     .chart-wrap { position: relative; }
     canvas { width: 100%; height: 296px; display: block; }
     .chart-guide { position: absolute; top: 16px; bottom: 29px; border-left: 1px dashed #7e9597; pointer-events: none; }
@@ -61,6 +63,8 @@
     .risk h3 { color: #604414; }
     .risk-value { color: #704712; margin: 6px 0 4px; font-size: 29px; font-weight: 660; letter-spacing: -.04em; line-height: 1; }
     .risk .meta { color: #654f2d; font-size: 13px; }
+    .example { margin-top: 16px; padding: 12px 14px; background: #eff7f5; border-radius: 9px; }
+    .example p { margin-top: 4px; }
     .scenarios { margin-top: 12px; }
     .scope-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-top: 18px; }
     .scope { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 3px; border-radius: 9px; background: #edf4f2; }
@@ -107,9 +111,10 @@
     <div>
       <h1>ER Demand Forecaster</h1>
       <p>University of Iowa Hospitals and Clinics</p>
+      <p class="purpose">Replay a past week to see how many patients the ER expected, what actually happened, and how different staffing plans would have handled the arrivals.</p>
     </div>
     <div class="hero-period" id="hero-period" hidden>
-      <span>Historical validation</span>
+      <span>Historical weeks available</span>
       <strong id="validation-period"></strong>
     </div>
   </header>
@@ -123,15 +128,16 @@
   <div class="forecast-layout">
     <section class="panel forecast" aria-labelledby="forecast-heading">
       <div class="section-head">
-        <div><h2 id="forecast-heading">Arrivals by eight-hour shift</h2><p id="forecast-period"></p></div>
+        <div><h2 id="forecast-heading">What happened that week?</h2><p id="forecast-period"></p></div>
         <div class="filters">
-          <label>Forecast week <select id="week"></select></label>
-          <label>Forecast model <select id="model"></select></label>
+          <label>Week to replay <select id="week"></select></label>
+          <label>Forecast method <select id="model"></select></label>
         </div>
       </div>
       <div class="legend" aria-hidden="true">
-        <span>Point forecast</span><span class="band">80% prediction interval</span><span class="observed">Observed arrivals</span>
+        <span>Expected arrivals</span><span class="band">Likely range (80% interval)</span><span class="observed">Actual arrivals</span>
       </div>
+      <p class="chart-help">Each point is one eight-hour shift. When the dashed line rises above the shaded area, more patients arrived than the model’s high estimate.</p>
       <div class="chart-wrap">
         <canvas id="chart" role="img" aria-label="Historical arrivals per shift, forecast and prediction interval. The shift data table follows."></canvas>
         <span id="chart-guide" class="chart-guide" aria-hidden="true" hidden></span>
@@ -143,42 +149,54 @@
       <section class="panel" aria-labelledby="summary-heading">
         <h3 id="summary-heading">Selected week</h3>
         <dl class="stats">
-          <div><dt>Observed arrivals</dt><dd id="observed-total"></dd></div>
-          <div><dt>Shifts within the interval</dt><dd id="coverage"></dd></div>
-          <div><dt>Mean absolute error per shift</dt><dd id="weekly-mae"></dd></div>
+          <div><dt>Patients who arrived</dt><dd id="observed-total"></dd></div>
+          <div><dt>Shifts where arrivals were in range</dt><dd id="coverage"></dd></div>
+          <div><dt>Average forecast miss, in arrivals per shift</dt><dd id="weekly-mae"></dd></div>
         </dl>
       </section>
       <section class="panel risk" id="peak-note" aria-labelledby="peak-heading" hidden>
-        <h3 id="peak-heading">High-demand risk</h3>
+        <h3 id="peak-heading">When the ER got busy</h3>
         <p class="risk-value" id="peak-rate"></p>
         <p class="meta" id="peak-detail"></p>
       </section>
+      <details class="panel">
+        <summary>Why the weekday-and-shift average is the default</summary>
+        <p class="method">On a separate final test of 525 shifts, it missed by 6.41 arrivals per shift on average, compared with 6.52 for gradient boosting. <a href="https://github.com/catarinaleandro/er-demand-forecaster/blob/final-holdout/evidence/week_14/README.md#final-holdout-and-robustness" rel="noopener noreferrer">See final test results</a>.</p>
+      </details>
     </aside>
   </div>
   <section class="panel staffing" aria-labelledby="staffing-heading">
     <div class="section-head">
-      <div><h2 id="staffing-heading">Staffing scenario comparison</h2><p>Compare simulated capacity and shortage trade-offs.</p></div>
+      <div><h2 id="staffing-heading">How many physicians would the forecast suggest?</h2><p>Try staffing for the expected arrivals or for the high estimate.</p></div>
       <div class="filters">
-        <label>Arrivals per physician <select id="capacity"></select></label>
-        <label>Shortage-to-excess cost <select id="ratio"></select></label>
+        <label>Assumed arrivals one physician can handle per shift <select id="capacity"></select></label>
+        <label>How much more costly is a shortage? <select id="ratio"></select></label>
       </div>
+    </div>
+    <div class="example">
+      <h3 id="example-heading"></h3>
+      <p id="staffing-example"></p>
     </div>
     <div class="scope-bar">
       <div class="scope" role="group" aria-label="Staffing comparison period">
-        <button type="button" data-scope="overall" aria-pressed="true">All validation weeks</button>
-        <button type="button" data-scope="week" aria-pressed="false">Selected forecast week</button>
+        <button type="button" data-scope="week" aria-pressed="true">This week</button>
+        <button type="button" data-scope="overall" aria-pressed="false">All historical weeks</button>
       </div>
       <span class="meta" id="assumptions"></span>
     </div>
     <div class="scenarios" id="scenarios" aria-live="polite"></div>
-    <p class="method">Relative cost weights arrivals above capacity by the selected shortage ratio and adds unused capacity, then divides by assumed arrivals per physician. Results are historical illustrations based on arrival counts and hypothetical capacity.</p>
+    <details class="method">
+      <summary>How to read the staffing table</summary>
+      <p class="method">A physician-shift is one physician working one eight-hour shift. A shift is over capacity when actual arrivals exceed what the scheduled physicians could handle under your assumption. The comparison score combines arrivals above capacity and unused capacity. A lower score means a better trade-off under your settings.</p>
+    </details>
+    <p class="method">This is a historical simulation. It uses assumed physician capacity and measures arrivals, so the results are for exploring trade-offs.</p>
   </section>
   </div>
 </main>
 <script id="dashboard-data" type="application/json">__DASHBOARD_DATA__</script>
 <script>
   let data = JSON.parse(document.querySelector('#dashboard-data').textContent);
-  const labels = {boosting_7_leaves: 'Gradient boosting', weekday_shift_mean: 'Weekday + shift average'};
+  const labels = {weekday_shift_mean: 'Weekday-and-shift average', boosting_7_leaves: 'Gradient boosting'};
   const controls = Object.fromEntries(['week', 'model', 'capacity', 'ratio'].map(id => [id, document.getElementById(id)]));
   const canvas = document.querySelector('#chart');
   const tooltip = document.querySelector('#tooltip');
@@ -187,7 +205,7 @@
   const integer = new Intl.NumberFormat('en-US');
   const decimal = new Intl.NumberFormat('en-US', {minimumFractionDigits: 1, maximumFractionDigits: 1});
   let chartPoints = [];
-  let scenarioScope = 'overall';
+  let scenarioScope = 'week';
 
   function dateLabel(value) {
     const [year, month, day] = value.slice(0, 10).split('-').map(Number);
@@ -280,15 +298,25 @@
     draw(rows);
   }
 
+  function renderExample() {
+    const rows = activeWeek().curves[controls.model.value];
+    const shift = rows.reduce((busiest, row) => row.forecast > busiest.forecast ? row : busiest);
+    const capacity = Number(controls.capacity.value);
+    const expectedStaff = Math.ceil(shift.forecast / capacity);
+    const upperStaff = Math.ceil(shift.upper / capacity);
+    document.querySelector('#example-heading').textContent = `Example from this week · ${dateLabel(shift.target_shift)}, ${shift.target_shift.slice(11, 16)}`;
+    document.querySelector('#staffing-example').textContent = `Using the ${labels[controls.model.value].toLowerCase()} and a capacity of ${capacity} arrivals per physician, the expected ${decimal.format(shift.forecast)} arrivals would take ${integer.format(expectedStaff)} physicians in the simulation. Planning for the high estimate of ${decimal.format(shift.upper)} would take ${integer.format(upperStaff)}.`;
+  }
+
   function renderStaffing() {
     const capacity = Number(controls.capacity.value), ratio = Number(controls.ratio.value);
-    document.querySelector('#assumptions').textContent = `${capacity} arrivals per physician per shift · ${ratio}:1 shortage-to-excess cost`;
-    const headings = ['Policy', 'Physician-shifts', 'Shortage shifts', 'Arrivals above capacity', 'Excess physician-shifts', 'Relative cost'];
+    document.querySelector('#assumptions').textContent = ratio === 1 ? 'Shortage and unused capacity are weighted equally' : `A shortage counts ${ratio} times as much as unused capacity`;
+    const headings = ['Staffing plan', 'Physician-shifts', 'Shifts over capacity', 'Arrivals above capacity', 'Extra physician-shifts', 'Comparison score'];
     const selected = scenarioScope === 'week';
     const source = selected ? activeWeek().staffing : data.overall;
     const filtered = source.filter(row => row.patients_per_physician === capacity && row.shortage_to_excess_cost_ratio === ratio);
-    document.querySelector('#scenarios').replaceChildren(table(`${filtered[0].scored_shifts} shifts · sorted by relative cost`, headings, filtered.map(row => [
-        `${labels[row.model]} · ${row.policy === 'point' ? 'Point' : 'Upper bound'}`, integer.format(row.physician_shifts), integer.format(row.shortage_shifts),
+    document.querySelector('#scenarios').replaceChildren(table(`${filtered[0].scored_shifts} shifts · lowest score first`, headings, filtered.map(row => [
+        `${labels[row.model]} · ${row.policy === 'point' ? 'Expected arrivals' : 'High estimate'}`, integer.format(row.physician_shifts), integer.format(row.shortage_shifts),
         integer.format(row.arrivals_above_capacity), integer.format(row.excess_whole_physician_shifts), decimal.format(row.relative_cost),
     ])));
   }
@@ -322,14 +350,15 @@
     if (data.peak) {
       const {threshold, count, misses} = data.peak;
       document.querySelector('#peak-rate').textContent = `${Math.round(100 * misses / count)}%`;
-      document.querySelector('#peak-detail').textContent = `Above the boosting interval on ${misses} of ${count} shifts with at least ${threshold} arrivals across validation.`;
+      document.querySelector('#peak-detail').textContent = `Across all historical weeks, actual arrivals topped boosting’s high estimate in ${misses} of ${count} shifts with at least ${threshold} arrivals.`;
     }
     setup(controls.week, weeks, weeks.at(-1), dateLabel);
-    setup(controls.model, Object.keys(labels), 'boosting_7_leaves', value => labels[value]);
+    setup(controls.model, Object.keys(labels), 'weekday_shift_mean', value => labels[value]);
     setup(controls.capacity, data.capacities, 10, String);
-    setup(controls.ratio, data.ratios, 3, value => `${value}:1`);
+    setup(controls.ratio, data.ratios, 3, value => value === 1 ? 'Same cost' : `${value}× as costly`);
     content.hidden = false;
     renderForecast();
+    renderExample();
     renderStaffing();
   }
 
@@ -354,9 +383,9 @@
     }
   }
 
-  controls.week.addEventListener('change', () => { renderForecast(); renderStaffing(); });
-  controls.model.addEventListener('change', renderForecast);
-  controls.capacity.addEventListener('change', renderStaffing);
+  controls.week.addEventListener('change', () => { renderForecast(); renderExample(); renderStaffing(); });
+  controls.model.addEventListener('change', () => { renderForecast(); renderExample(); });
+  controls.capacity.addEventListener('change', () => { renderExample(); renderStaffing(); });
   controls.ratio.addEventListener('change', renderStaffing);
   scopeButtons.forEach(button => button.addEventListener('click', () => {
     scenarioScope = button.dataset.scope;
