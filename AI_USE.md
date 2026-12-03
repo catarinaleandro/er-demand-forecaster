@@ -25,4 +25,6 @@ Follow the course AI policy; confirm any disclosure format with the instructor. 
 
 | 2026-12-02 | OpenAI Codex | User confirmed permission to host the Iowa validation dashboard. Codex deployed the preloaded historical export to Vercel. | Verified the export contains 27 validation weeks, no holdout dates, and the same default simulated cost of 599.4. Vercel reported the production deployment ready. | Team review pending |
 
+| 2026-12-02 | OpenAI Codex | User asked to improve the live dashboard design. Codex reorganized the forecast and staffing controls, added a weekly forecast summary, and implemented a staffing period switch. | Rebuilt with the identical historical data payload and checked the week, model, capacity, cost and scope controls against the existing scenario results. | Team review pending |
+
 For each later use record the prompt/task summary, affected notebook/code sections, what was accepted or revised, checks performed, and reviewer. Retain non-sensitive prompt/output excerpts when required by the course. Do not invent experiments, citations, results, or human approvals. Do not upload restricted data, credentials, or confidential records to AI services.

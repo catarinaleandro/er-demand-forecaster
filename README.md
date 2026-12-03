@@ -104,7 +104,7 @@ OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python src/final_evaluation.py data/raw
 
 See [final holdout evidence](evidence/week_14/README.md#final-holdout-and-robustness) for the locked comparison, stress tests, and decision implications.
 
-The [Vercel dashboard](https://er-demand-forecaster.vercel.app/) opens with the 27 historical validation weeks after the project owner confirmed permission to host the results. The deployment contains the dashboard export with eight-hour aggregates and forecast results. The source workbook and final holdout results are kept local. For a local-file-only deployment, generate the empty hosted shell with:
+The [Vercel dashboard](https://er-demand-forecaster.vercel.app/) opens with the 27 historical validation weeks after the project owner confirmed permission to host the results. Forecast controls are grouped with the chart, and staffing assumptions are grouped with the scenario table. The staffing scope switches between the selected week and all validation weeks. The deployment contains the dashboard export with eight-hour aggregates and forecast results. The source workbook and final holdout results are kept local. For a local-file-only deployment, generate the empty hosted shell with:
 
 ```bash
 python src/dashboard.py --hosted-shell --output /tmp/er-demand-forecaster/index.html
