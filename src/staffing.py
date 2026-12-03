@@ -15,7 +15,7 @@ DEFAULT_CAPACITIES = [8, 10, 12]
 DEFAULT_COST_RATIOS = [1, 2, 3, 5]
 
 
-def staffing_inputs(intervals):
+def staffing_inputs(intervals, *, policies=POLICIES):
     names = [f"{model}_residual" for model in MODELS]
     selected = intervals.loc[intervals["interval"].isin(names)].copy()
     selected["model"] = selected["interval"].map(dict(zip(names, MODELS, strict=True)))
@@ -28,12 +28,12 @@ def staffing_inputs(intervals):
         raise ValueError("Both models must have matching forecast shifts and observed arrivals.")
 
     selected["point"] = selected[BASELINE].where(selected["model"].eq(BASELINE), selected[BOOSTING])
-    values = selected[["point", "upper", "actual"]]
+    values = selected[[*policies, "actual"]]
     if not (np.isfinite(values) & values.ge(0)).all().all():
         raise ValueError("Forecasts, upper bounds, and actual arrivals must be finite and nonnegative.")
-    return selected[[*SHIFT_KEYS, "lead_day", "model", "actual", *POLICIES]].melt(
+    return selected[[*SHIFT_KEYS, "lead_day", "model", "actual", *policies]].melt(
         id_vars=[*SHIFT_KEYS, "lead_day", "model", "actual"],
-        value_vars=POLICIES,
+        value_vars=policies,
         var_name="policy",
         value_name="planning_arrivals",
     )
@@ -83,8 +83,8 @@ def validate_grid(values):
     return grid
 
 
-def simulate(intervals, capacities, shortage_cost_ratios):
-    inputs = staffing_inputs(intervals)
+def simulate(intervals, capacities, shortage_cost_ratios, *, policies=POLICIES):
+    inputs = staffing_inputs(intervals, policies=policies)
     outcomes = pd.concat([capacity_outcomes(inputs, capacity) for capacity in validate_grid(capacities)], ignore_index=True)
     return outcomes, summarize_scenarios(outcomes, shortage_cost_ratios)
 

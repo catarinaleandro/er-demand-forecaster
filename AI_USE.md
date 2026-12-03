@@ -25,4 +25,6 @@ Follow the course AI policy; confirm any disclosure format with the instructor. 
 
 | 2026-12-03 | OpenAI Codex | User asked about temperature after the holiday experiment. Codex tested the same shift's temperature from one week ago and the preceding four-week average on the shared holiday model. | Verified that the control forecasts reproduced exactly, that future temperature changes left all 21 issue-time features unchanged, and that the final holdout was outside the scoring period. | Team review pending |
 
+| 2026-12-03 | OpenAI Codex | User asked to continue with the proposed 75th-percentile staffing experiment. Codex added rolling residual calibration at the 75th percentile and compared six configurations on the original validation shifts. | Independently recalculated roster counts, shortages, and cost for all six configurations in the primary scenario from previously issued forecasts. | Team review pending |
+
 For each later use record the prompt/task summary, affected notebook/code sections, what was accepted or revised, checks performed, and reviewer. Retain non-sensitive prompt/output excerpts when required by the course. Do not invent experiments, citations, results, or human approvals. Do not upload restricted data, credentials, or confidential records to AI services.
