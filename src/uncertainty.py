@@ -19,7 +19,9 @@ LOWER, UPPER = 0.10, 0.90
 MIN_CALIBRATION_ORIGINS = 12
 
 
-def residual_intervals(forecasts, model):
+def residual_intervals(forecasts, model, *, upper_quantile=UPPER):
+    if not LOWER < upper_quantile < 1:
+        raise ValueError("The upper quantile must be between the lower quantile and one.")
     residual = forecasts["actual"] - forecasts[model]
     bounds = pd.DataFrame(index=forecasts.index, columns=["lower", "upper"], dtype=float)
     # A forecast outcome is observable after the entire eight-hour shift ends.
@@ -28,7 +30,7 @@ def residual_intervals(forecasts, model):
         observed = residual.loc[completed_at.le(origin) & forecasts["forecast_origin"].lt(origin)].dropna()
         if forecasts.loc[observed.index, "forecast_origin"].nunique() < MIN_CALIBRATION_ORIGINS:
             continue
-        lower, upper = observed.quantile([LOWER, UPPER])
+        lower, upper = observed.quantile([LOWER, upper_quantile])
         bounds.loc[week.index, "lower"] = (week[model] + lower).clip(lower=0)
         bounds.loc[week.index, "upper"] = (week[model] + upper).clip(lower=0)
     return bounds

@@ -13,6 +13,6 @@ We issued a seven-day forecast each Monday starting January 2, 2017 and scored 3
 
 Errors are in arrivals per eight-hour shift. The weekday-and-shift average is the validation benchmark for the first regression. October 2, 2017 through March 31, 2018 is reserved for final evaluation. Weekly holdout scoring can use the 25 full forecast weeks and report the final six days as outside the complete-horizon window.
 
-The workbook and CSV runs generated identical forecasts and scores. Missing and duplicate hours were injected into a copy to check affected shift exclusion. Changing arrivals on and after a forecast issue date left both forecasts identical. The workbook run used Python 3.12.14, pandas 2.2.3, NumPy 2.3.5, and openpyxl 3.1.5. See the [run command](../../README.md#local-setup).
+The workbook and CSV runs generated identical forecasts and scores. Missing and duplicate hours were injected into a copy to check affected shift exclusion. Changing arrivals on and after a forecast issue date left both forecasts identical. The workbook run used Python 3.12.14, pandas 2.2.3, NumPy 2.3.5, and openpyxl 3.1.5. See the [run command](../../README.md#reproduce-the-submission).
 
 Implementation and validation runs were prepared with Codex for Catarina. Team review is pending.

@@ -8,7 +8,7 @@ The staffing controls use the three capacities and four cost ratios tested in th
 
 The HTML export was generated from the validation interval CSV. Automated checks verified that all 27 week choices expose 21 shifts and that model, week, capacity, and cost changes update the expected table or chart state. The default simulation reproduced the boosting point policy cost of 599.4. At capacity 12, changing the cost ratio from 3:1 to 5:1 changed the leading policy from the weekday-and-shift point forecast to the boosting point forecast. These checks ran on the data and with a simulated DOM. The live Streamlit launcher and visual browser layout still need a run on the presentation machine.
 
-See the [run and offline export commands](../../README.md#local-setup). Keep the generated HTML local because it includes shift-level validation outcomes. Implementation and verification were prepared with Codex for Catarina. Team review is pending.
+See the [run and offline export commands](../../README.md#reproduce-the-submission). Keep the generated HTML local because it includes shift-level validation outcomes. Implementation and verification were prepared with Codex for Catarina. Team review is pending.
 
 ## Final holdout and robustness
 
@@ -29,4 +29,4 @@ At 10 assumed arrivals per physician and a 3:1 shortage cost, the boosting point
 
 On the September 25 validation origin, removing one hourly input from the prior week triggered one fallback. Removing all 168 hourly observations from that week triggered 21 fallbacks. Both replays produced all 21 point forecasts and intervals. The fallback uses the weekday-and-shift point forecast and its calibrated interval whenever the boosting forecast is unavailable. Test-week MAE was 6.82 with complete history, 6.89 with one missing hour, and 6.84 with a missing week. This is one injected outage example. The holdout had no fallback events on the supplied complete data.
 
-The workbook run produced local detailed results and an independent calculation reproduced the point MAE and interval coverage. See the [run command](../../README.md#local-setup). Implementation and verification were prepared with Codex for Catarina. Team review is pending.
+The pinned RData-derived CSV reproduced point MAE, interval coverage, fallback checks, and staffing metrics. It corrects the earlier spreadsheet's temperature diagnostics. The final holdout contains only one shift above the pre-validation hot-decile cutoff when the original temperatures are used. See the [run command](../../README.md#reproduce-the-submission). Implementation and verification were prepared with Codex for Catarina. Team review is pending.

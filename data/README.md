@@ -1,3 +1,3 @@
-# Local data placeholder
+# Local data
 
-No dataset is included. Read ../DATA.md before obtaining data. Create raw/ and processed/ locally only after authorization; their contents are ignored. Do not bypass ignore rules to upload restricted data.
+Follow the [pinned source download and conversion instructions](../README.md#reproduce-the-submission). The raw and processed directories are excluded from Git. See [data provenance](../DATA.md) for the source fingerprint and sharing scope.

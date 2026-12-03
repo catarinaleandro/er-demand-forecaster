@@ -23,7 +23,7 @@ Width is in arrivals per eight-hour shift. Mean pinball loss averages the losses
 
 Boosting reduced the average shortfall on this retrospectively selected high-demand group by 2.43 arrivals per shift. The residual-calibrated boosting interval is the primary band candidate for the historical demo because it covered 80.8% overall, had the narrowest mean width, and had the lowest overall upper-bound miss rate. Direct quantile boosting had the lowest pinball loss and the fewest upper misses among the high-demand shifts. Both interval methods missed roughly half of the largest observed demand shifts, so the dashboard should make the high-demand failure visible.
 
-The workbook run reproduced both point forecast series. Tests verified that changing arrivals after issue time left the issued bounds unchanged. The final holdout begins October 2, 2017 and was excluded from scoring. See the [reproduction command](../../README.md#local-setup). Implementation and validation were prepared with Codex for Catarina. Team review is pending.
+The workbook run reproduced both point forecast series. Tests verified that changing arrivals after issue time left the issued bounds unchanged. The final holdout begins October 2, 2017 and was excluded from scoring. See the [reproduction command](../../README.md#reproduce-the-submission). Implementation and validation were prepared with Codex for Catarina. Team review is pending.
 
 ## Historical staffing simulation
 
@@ -42,4 +42,4 @@ At the primary assumptions, the boosting point estimate reduced simulated relati
 
 At a 3:1 ratio, the boosting point estimate had the lowest relative cost at capacities of 8 and 10. The weekday-and-shift point estimate won at capacity 12. At 1:1 the baseline point estimate won at all three capacities, and at 5:1 the boosting point estimate won at all three. The upper-bound policies reduced simulated shortages and had higher costs across this grid than the lowest-cost point estimate in each scenario.
 
-This exercise models arrivals against hypothetical capacity within individual eight-hour shifts. It does not measure actual staffing needs, untreated patients, waiting times, clinical outcomes, or cross-shift queues. The final holdout remains reserved. See the [reproduction command](../../README.md#local-setup). Implementation and validation were prepared with Codex for Catarina. Team review is pending.
+This exercise models arrivals against hypothetical capacity within individual eight-hour shifts. It does not measure actual staffing needs, untreated patients, waiting times, clinical outcomes, or cross-shift queues. The final holdout remains reserved. See the [reproduction command](../../README.md#reproduce-the-submission). Implementation and validation were prepared with Codex for Catarina. Team review is pending.

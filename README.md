@@ -21,96 +21,56 @@ All three members review the analysis, contribute to decisions, and understand t
 5. Explore staffing scenarios only with explicit service-time, physician-capacity, and demand assumptions. Arrivals alone cannot establish safe staffing or patient waiting times. Treat outputs as educational scenarios requiring validation, not clinical guidance.
 
 ## Repository map
-- src/ — Iowa arrival audit and baseline backtest.
+- src/ — data audit, forecasting, evaluation, staffing simulation, and dashboard.
 - notebooks/ — exploratory and experiment notebooks (placeholder guidance).
-- evidence/week_10/ through evidence/week_14/ — weekly evidence templates.
+- evidence/ — Week 10–14 records and follow-up experiments.
 - data/ — instructions only; local raw and processed data stay out of Git.
 - DATA.md — provenance, access, redistribution, and evaluation controls.
 - AI_USE.md — AI assistance disclosure and review log.
-- requirements.txt — provisional starter dependencies.
+- requirements-repro.txt — pinned core environment for the reproducible pipeline.
 
-## Local setup
-Initial Python target: 3.11; confirm with the course and agree one version as a team.
+## Reproduce the submission
+
+The tested core environment is Python 3.14.6 on macOS arm64 and R 4.4.2 for data conversion. From a fresh clone:
 
 ```bash
 git clone https://github.com/catarinaleandro/ER-Demand-Forecaster.git
 cd ER-Demand-Forecaster
-python3 -m venv .venv
+git checkout <submitted-commit>
+python3.14 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements.txt
-python -m jupyter lab
+python -m pip install -r requirements-repro.txt
+mkdir -p data/raw
 ```
 
-On Windows activate with `.venv\Scripts\Activate.ps1` in PowerShell. Repository access requires an accepted collaborator invitation for teammates. Obtain data separately through its approved source; nothing is downloaded by these commands. Run the Iowa audit and baseline validation with a local copy of the workbook or CSV export:
+Replace `<submitted-commit>` with the commit or tag from the submission. On Windows, activate with `.venv\Scripts\Activate.ps1` in PowerShell.
+
+Download [the pinned fastTS RData file](https://github.com/petersonR/fastTS/blob/9cd20ae6dc2f220b59f5e7b203f1eb53a2c35e0a/data/uihc_ed_arrivals.RData) using **Download raw file** and save it as `data/raw/uihc_ed_arrivals.RData`. Convert it locally with base R:
 
 ```bash
-python src/baselines.py data/raw/uihc_ed_arrivals.xlsx --start 2017-01-02 --end 2017-10-02 --output data/processed/baseline-validation
+Rscript --vanilla -e 'a <- commandArgs(TRUE); e <- new.env(); load(a[1], envir=e); stopifnot(is.data.frame(e$uihc_ed_arrivals)); write.csv(e$uihc_ed_arrivals, a[2], row.names=FALSE)' data/raw/uihc_ed_arrivals.RData data/raw/uihc_ed_arrivals.csv
 ```
 
-The dates define an evaluation period with an exclusive end. Each origin issues 21 forecasts using earlier shifts only. See [Week 10 evidence](evidence/week_10/README.md) for results and the reserved holdout.
+See [DATA.md](DATA.md) for source fingerprints, sharing scope, and the correction to temperatures in the earlier exports.
 
-Run the Poisson regression against the same seasonal baselines:
-
-```bash
-python src/regression.py data/raw/uihc_ed_arrivals.xlsx --start 2017-01-02 --end 2017-10-02 --output data/processed/regression-validation
-```
-
-See [Week 11 evidence](evidence/week_11/README.md) for the regression validation results and feature timing.
-
-Run the ensemble comparison and same-configuration demand-lag ablation:
+### Main results and offline dashboard
 
 ```bash
-OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python src/ensembles.py data/raw/uihc_ed_arrivals.xlsx --start 2017-01-02 --end 2017-10-02 --output data/processed/ensemble-validation
-```
-
-See [Week 12 evidence](evidence/week_12/README.md) for exact model settings, validation scores, runtime, and the candidate decision.
-
-Compare the 80% prediction intervals and assess high-demand misses:
-
-```bash
-OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python src/uncertainty.py data/raw/uihc_ed_arrivals.xlsx --start 2017-01-02 --end 2017-10-02 --output data/processed/interval-validation
-```
-
-The first 12 forecast origins accumulate calibration errors. See [Week 13 evidence](evidence/week_13/README.md) for coverage, interval width, and performance on high-demand shifts.
-
-Run the historical staffing sensitivity analysis from the interval output:
-
-```bash
-python src/staffing.py data/processed/interval-validation/intervals.csv \
-  --output data/processed/staffing-validation --capacities 8 10 12 --cost-ratios 1 2 3 5
-```
-
-The capacity and cost inputs are hypothetical. See [Week 13 evidence](evidence/week_13/README.md#historical-staffing-simulation) for the policy comparison and limitations.
-
-Open the historical dashboard after generating `data/processed/interval-validation/intervals.csv`:
-
-```bash
-python -m streamlit run src/dashboard.py
-```
-
-For an offline demo, generate one self-contained HTML file and open it in a browser:
-
-```bash
+python src/ensembles.py data/raw/uihc_ed_arrivals.csv --start 2017-01-02 --end 2017-10-02 --output data/processed/ensemble-validation
+python src/uncertainty.py data/raw/uihc_ed_arrivals.csv --start 2017-01-02 --end 2017-10-02 --output data/processed/interval-validation
+python src/final_evaluation.py data/raw/uihc_ed_arrivals.csv --output data/processed/final-evaluation
+python src/staffing_percentile.py data/processed/ensemble-validation/forecasts.csv --output data/processed/staffing-percentile
 python src/dashboard.py --output data/processed/dashboard/er_demand_forecaster.html
 ```
 
-Both commands accept a custom `intervals.csv` path. For Streamlit, pass it after `--`. Keep generated dashboard files local because they embed validation outcomes and forecasts.
+Open the generated HTML in a browser or use the [live dashboard](https://er-demand-forecaster.vercel.app/). The live dashboard compares the point and upper-bound plans. The fourth command reproduces the separate [75th-percentile experiment](evidence/staffing-percentile.md). An optional Streamlit launcher is available after installing `requirements.txt`, via `python -m streamlit run src/dashboard.py`.
 
-Reproduce the missing-input checks and final chronological holdout with the audited workbook:
+The dates have an exclusive end. Each weekly origin issues 21 eight-hour forecasts. The [final holdout evidence](evidence/week_14/README.md#final-holdout-and-robustness) gives the expected headline metrics. [Week 13](evidence/week_13/README.md#historical-staffing-simulation) documents the staffing assumptions. Generated files are stored locally under `data/processed/`.
 
-```bash
-OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python src/final_evaluation.py data/raw/uihc_ed_arrivals.xlsx --output data/processed/final-evaluation
-```
+### Additional checks
 
-See [final holdout evidence](evidence/week_14/README.md#final-holdout-and-robustness) for the locked comparison, stress tests, and decision implications.
-
-The [Vercel dashboard](https://er-demand-forecaster.vercel.app/) opens with the 27 historical validation weeks after the project owner confirmed permission to host the results. Forecast controls are grouped with the chart, and staffing assumptions are grouped with the scenario table. The staffing scope switches between the selected week and all validation weeks. The deployment contains the dashboard export with eight-hour aggregates and forecast results. The source workbook and final holdout results are kept local. For a local-file-only deployment, generate the empty hosted shell with:
-
-```bash
-python src/dashboard.py --hosted-shell --output /tmp/er-demand-forecaster/index.html
-```
-
-Dependencies are intentionally unpinned starter suggestions, not a tested environment. Once the first end-to-end run succeeds in a clean environment, record the Python version and freeze exact tested dependencies into a reviewed requirements-lock.txt. Add packages only when used and rerun from a clean environment before submission.
+- `src/baselines.py` and `src/regression.py` accept the ensemble command's input, date, and output arguments. See [Week 10](evidence/week_10/README.md) and [Week 11](evidence/week_11/README.md).
+- [Holiday](evidence/holiday-experiment.md) and [temperature](evidence/weather-experiment.md) evidence includes their reproduction commands. Both experiments use weeks before the final holdout.
 
 ## Coursework alignment
 
@@ -124,8 +84,5 @@ Dependencies are intentionally unpinned starter suggestions, not a tested enviro
 ## Team workflow
 Create a branch for each task, make focused commits, and open a pull request describing the change and validation. Ask another member to review before merging into main. Keep weekly evidence current and update [AI_USE.md](AI_USE.md) whenever AI assists. Clear notebook outputs containing restricted content before committing; inspect staged changes, including screenshots and attachments.
 
-## First team decisions
-Confirm course/group details and deadlines; approve or revise role assignments; verify dataset permission; agree forecast horizon and chronological split dates; assign the first data-audit and baseline tasks. Weekly folders are placeholders, not completed milestones.
-
 ## Data and licensing
-No datasets are included or approved for redistribution. Private visibility does not override data-use agreements. Read DATA.md before using or sharing any source. No code license is selected yet; confirm ownership and course requirements before choosing one. Any future code license does not license third-party data.
+The raw dataset and local output files are excluded from Git. The project owner confirmed permission for the 27 validation weeks shown on the public dashboard. Read DATA.md before using or sharing any source. No code license is selected yet; confirm ownership and course requirements before choosing one. Any future code license does not license third-party data.

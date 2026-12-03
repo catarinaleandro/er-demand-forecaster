@@ -14,7 +14,7 @@ Compared seven configurations on the same 39 weekly forecast origins and 819 eig
 | Gradient boosting | 7 leaves, calendar and trend only | 6.346 | 8.004 | 6.346 ± 1.085 | 4.08 s |
 | Same shift one week earlier | Seven-day lag | 8.424 | 10.643 | 8.424 ± 1.128 | See below |
 
-Boosting used absolute-error loss, 100 iterations, a 0.05 learning rate, 30 minimum samples per leaf, and disabled early stopping. The ensembles used seed 42. The ablation used the same eligible training and scoring rows as the comparable full-feature configuration. Timings are a single local run across all origins, with the two baselines timed jointly at 0.046 s. The workbook run used Python 3.14.6, pandas 3.0.5, NumPy 2.5.2, scikit-learn 1.9.0, and openpyxl 3.1.5. See the [run command](../../README.md#local-setup).
+Boosting used absolute-error loss, 100 iterations, a 0.05 learning rate, 30 minimum samples per leaf, and disabled early stopping. The ensembles used seed 42. The ablation used the same eligible training and scoring rows as the comparable full-feature configuration. Timings are a single local run across all origins, with the two baselines timed jointly at 0.046 s. The workbook run used Python 3.14.6, pandas 3.0.5, NumPy 2.5.2, scikit-learn 1.9.0, and openpyxl 3.1.5. See the [run command](../../README.md#reproduce-the-submission).
 
 The seven-leaf model improved validation MAE by 0.139 arrivals per shift (2.2%) over the weekday-and-shift baseline and had lower MAE in 22 of 39 weeks. The improvement fell below the 5% stretch goal. Removing both demand lags increased validation MAE by 0.211. The seven-leaf model improved average MAE across all three shifts, with the biggest change on the 16:00 shift (7.184 to 6.894). It had higher MAE on forecast days 3 and 6.
 
