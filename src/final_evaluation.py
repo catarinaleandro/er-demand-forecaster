@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from baselines import SHIFT, WEEK, audit_and_aggregate, load_hourly, score
+from baselines import SHIFT, WEEK, audit_and_aggregate, load_hourly, read_iowa_temperature, score
 from staffing import DEFAULT_CAPACITIES, DEFAULT_COST_RATIOS, simulate
 from uncertainty import BASELINE, BOOSTING, MODELS, UPPER, evaluate, point_forecasts, residual_intervals
 
@@ -61,12 +61,12 @@ def stress_missing_inputs(raw):
     return pd.DataFrame(rows)
 
 
-def stress_segments(raw, paired, high_demand_threshold):
+def stress_segments(raw, paired, high_demand_threshold, temperature):
     timestamp = pd.to_datetime(raw[["Year", "Month", "Day", "Hour"]]).dt.floor("8h")
     flags = pd.DataFrame({
         "holiday": raw[HOLIDAYS].eq(1).any(axis=1),
         "game_day": raw["game_day"].eq(1),
-        "temp": pd.to_numeric(raw["temp"], errors="raise"),
+        "temp": temperature,
     }).groupby(timestamp).agg({"holiday": "any", "game_day": "any", "temp": "mean"})
     historic = flags.loc[flags.index + SHIFT <= VALIDATION_START, "temp"]
     cold, hot = historic.quantile([0.10, 0.90])
@@ -89,6 +89,7 @@ def stress_segments(raw, paired, high_demand_threshold):
 
 
 def final_results(raw):
+    temperature = read_iowa_temperature(raw)
     _, shifts = audit_and_aggregate(raw)
     forecasts, methods = calibrated_policy(point_forecasts(shifts, VALIDATION_START, HOLDOUT_END))
     # Validation and earlier completed holdout shifts supply calibration errors only as they become available.
@@ -105,7 +106,7 @@ def final_results(raw):
     weekly_mae["boosting_minus_baseline_mae"] = weekly_mae[BOOSTING] - weekly_mae[BASELINE]
     details = pd.concat([paired.join(bounds).assign(interval=name) for name, bounds in methods.items()], ignore_index=True)
     _, staffing = simulate(details, DEFAULT_CAPACITIES, DEFAULT_COST_RATIOS)
-    segments = stress_segments(raw, paired, high_demand_threshold)
+    segments = stress_segments(raw, paired, high_demand_threshold, temperature)
     return {"point_metrics": metrics, "weekly_mae": weekly_mae.reset_index(), "interval_metrics": coverage,
             "high_demand_metrics": high_demand, "staffing_metrics": staffing, "stress_segments": segments,
             "intervals": details}

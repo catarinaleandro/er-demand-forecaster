@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from baselines import SHIFT, WEEK, audit_and_aggregate, backtest, load_hourly, score
+from baselines import SHIFT, WEEK, audit_and_aggregate, backtest, load_hourly, read_iowa_temperature, score
 from ensembles import ENSEMBLES, tree_pipeline
 from final_evaluation import HOLDOUT_START
 from holiday_experiment import HOLIDAY_MODELS, START, holiday_features
@@ -23,7 +23,7 @@ def temperature_inputs(raw, shifts):
     known = hourly.lt(HOLDOUT_START)
     temperatures = pd.DataFrame({
         "hour": hourly.loc[known],
-        "temperature": pd.to_numeric(raw.loc[known, "temp"], errors="raise"),
+        "temperature": read_iowa_temperature(raw.loc[known]),
     })
     grouped = temperatures.groupby(temperatures["hour"].dt.floor("8h")).agg(
         hours=("hour", "nunique"), rows=("hour", "size"),

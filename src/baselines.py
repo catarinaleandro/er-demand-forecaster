@@ -22,6 +22,18 @@ def load_hourly(path):
     raise ValueError("Supply the Iowa XLSX workbook or its CSV export.")
 
 
+def read_iowa_temperature(raw):
+    """Reject impossible ambient values before using temperature in any analysis."""
+    temperature = pd.to_numeric(raw["temp"], errors="raise")
+    invalid = temperature.notna() & temperature.abs().gt(200)
+    if invalid.any():
+        raise ValueError(
+            f"Found {int(invalid.sum())} implausible Iowa temperatures. "
+            "Use the CSV converted directly from the pinned RData source."
+        )
+    return temperature
+
+
 def audit_and_aggregate(raw):
     required = {"Year", "Month", "Day", "Hour", "Arrivals"}
     if missing := required.difference(raw.columns):
