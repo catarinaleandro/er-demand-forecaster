@@ -16,7 +16,7 @@ Errors are in arrivals per shift. The shared flag reduced MAE by 7.35% on the 45
 The shared flag is worth carrying forward as an exploratory candidate. The holiday sample is small and the existing final holdout had already been examined when we chose to investigate holidays. Use a fresh later period to confirm an improvement before changing the dashboard default. This experiment did not evaluate a new staffing policy.
 
 ```bash
-OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python src/holiday_experiment.py data/raw/uihc_ed_arrivals.xlsx --output data/processed/holiday-experiment
+OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python src/holiday_experiment.py data/raw/uihc_ed_arrivals.csv --output data/processed/holiday-experiment
 ```
 
 The recorded run used the matching local CSV export. Implementation and verification were prepared with Codex for Catarina. Team review is pending.
