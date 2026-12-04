@@ -2,7 +2,9 @@
 
 Three-member ML capstone exploring emergency department arrival forecasting and physician staffing scenarios.
 
-**Status:** Iowa arrival audit, seasonal baselines, Poisson regression, random forest, and gradient boosting run on historical validation data. Seven-leaf boosting led on validation. The weekday-and-shift average had the lower MAE on the final chronological holdout. The 80% prediction intervals have been evaluated on validation. The historical staffing simulation has been evaluated on validation. The historical dashboard is available as a local Streamlit app or a standalone HTML file.
+**Status:** Iowa arrival audit, seasonal baselines, Poisson regression, random forest, and gradient boosting run on historical validation data. Seven-leaf boosting led on validation. The 80% prediction intervals have been evaluated on validation. The historical staffing simulation has been evaluated on validation. The historical dashboard is available as a local Streamlit app or a standalone HTML file.
+
+**Forecast limitations.** The weekday-and-shift average had the lowest error on the final holdout. Both finalists struggled on high-demand shifts, and the staffing scenarios use assumed physician capacity. See [Forecast limitations and next tests](evidence/week_14/README.md#forecast-limitations-and-next-tests) for details.
 
 ## Team
 | Member | Proposed lead responsibility (confirm together) |
@@ -19,28 +21,6 @@ All three members review the analysis, contribute to decisions, and understand t
 3. Establish naive and seasonal-naive baselines, then compare suitable ML models using chronological validation.
 4. Evaluate MAE/RMSE, error patterns, and uncertainty on a held-out future period. Record assumptions and limitations.
 5. Explore staffing scenarios only with explicit service-time, physician-capacity, and demand assumptions. Arrivals alone cannot establish safe staffing or patient waiting times. Treat outputs as educational scenarios requiring validation, not clinical guidance.
-
-## Forecast limitations and next tests
-
-### What the evaluation showed
-
-We compared seasonal baselines, Poisson regression, random forest, and gradient boosting during validation. Boosting performed best during validation, but the **weekday-and-shift average** had the lowest mean absolute error in the final holdout comparison: **6.41 arrivals per eight-hour shift**, compared with **6.52** for boosting. The average captures recurring demand patterns, and boosting’s validation advantage did not carry over to the holdout. Based on that result, we would keep the weekday-and-shift average as the default. [Final holdout results](https://github.com/catarinaleandro/er-demand-forecaster/blob/submission-release/evidence/week_14/README.md#final-holdout-and-robustness)
-
-Both finalists struggled on unusually busy shifts. On the 57 holdout shifts with at least 77 arrivals, the average absolute error was about 12 arrivals for both models. Their nominal 80% prediction intervals covered **76% of all shifts for the baseline** and **78% for boosting**. On high-demand shifts, actual arrivals exceeded the upper bound **47% of the time for the baseline** and **56% for boosting**. The project uses data from one emergency department from 2013 to 2018. We would request a recent extract of the same hourly arrival counts to see whether these weaknesses persist under current conditions. [Project data audit](https://github.com/catarinaleandro/er-demand-forecaster/blob/submission-release/DATA.md)
-
-### What we would test next
-
-- **Recent arrivals by mode.** We would request hourly counts split by ambulance and walk-in arrivals, if available. We would test whether recent changes in either group help predict busy shifts beyond what the total counts already tell us.
-- **Planned changes in local care access.** We would request dated records of changes such as scheduled ambulance rerouting or nearby urgent-care closures. We would test whether changes known when a forecast was issued help explain shifts that turn out busier than usual.
-- **Archived weather forecasts.** The original dataset contains temperatures actually recorded each hour, and the project already tested using past temperatures. In the next experiment, a forecast issued on Monday for Friday’s arrivals would use **Monday’s weather prediction for Friday**. This would test whether advance notice of severe weather helps predict departures from the usual demand pattern. [Dataset documentation](https://cran.r-project.org/web/packages/fastTS/refman/fastTS.html#uihc_ed_arrivals) · [Project experiments](https://github.com/catarinaleandro/er-demand-forecaster/pull/1)
-
-These features could help with demand peaks that have a signal available in advance. We would test each feature individually on the same rolling seven-day forecast windows, comparing it with the seasonal baseline and with the same model without that feature. We would also test recalibrating the prediction intervals on recent data. We would compare overall error, error on high-demand shifts, and how often actual arrivals exceed the upper bound. We would report interval width alongside coverage and confirm any gains on a later period reserved for final testing.
-
-### What the dashboard demonstrates
-
-The dashboard shows how arrival forecasts can support **ED staffing and capacity planning**. In a historical replay, users can see how expected demand and uncertainty vary across shifts, compare forecasts with actual arrivals, and explore how different physician coverage levels affect estimated capacity shortfalls.
-
-The staffing scenarios are illustrative. Before using the dashboard for operational planning, ED medical and staffing leadership would need to validate it on recent local data and review the coverage assumptions against actual workload, including staffing hours, patient acuity, and patients waiting for inpatient beds. UI Health Care would confirm the required reviewers and approve any operational use through its internal review process. [UI Health Care guidance](https://ai.uiowa.edu/ai-clinical-settings)
 
 ## Repository map
 - src/ — data audit, forecasting, evaluation, staffing simulation, and dashboard.
