@@ -2,7 +2,9 @@
 
 Three-member ML capstone exploring emergency department arrival forecasting and physician staffing scenarios.
 
-**Status:** Iowa arrival audit, seasonal baselines, Poisson regression, random forest, and gradient boosting run on historical validation data. Seven-leaf boosting led on validation. The weekday-and-shift average had the lower MAE on the final chronological holdout. The 80% prediction intervals have been evaluated on validation. The historical staffing simulation has been evaluated on validation. The historical dashboard is available as a local Streamlit app or a standalone HTML file.
+**Status:** Iowa arrival audit, seasonal baselines, Poisson regression, random forest, and gradient boosting run on historical validation data. Seven-leaf boosting led on validation. The 80% prediction intervals have been evaluated on validation. The historical staffing simulation has been evaluated on validation. The historical dashboard is available as a local Streamlit app or a standalone HTML file.
+
+**Forecast limitations.** The weekday-and-shift average had the lowest error on the final holdout. Both finalists struggled on high-demand shifts, and the staffing scenarios use assumed physician capacity. See [Forecast Limitations and Validation Plan](evidence/forecast-limitations.md) for details.
 
 ## Team
 | Member | Proposed lead responsibility (confirm together) |
