@@ -37,3 +37,9 @@ Follow the course AI policy; confirm any disclosure format with the instructor. 
 | 2026-12-03 | OpenAI Codex | User asked how the export error happened and to fix it. Codex traced the affected Excel cells to missing decimal separators and added a shared temperature validation check before weather and holdout analysis. | Compared rows against the original RData conversion. Confirmed the original workbook is rejected with 168 implausible values and the direct RData export passes. | Team review pending |
 
 For each later use record the prompt/task summary, affected notebook/code sections, what was accepted or revised, checks performed, and reviewer. Retain non-sensitive prompt/output excerpts when required by the course. Do not invent experiments, citations, results, or human approvals. Do not upload restricted data, credentials, or confidential records to AI services.
+
+### December 3, 2026 — Fresh-clone verification and PR #1
+
+**AI assistance.** Camille asked OpenAI Codex to review the PR and guide her through a fresh-clone run. Codex found that the holiday experiment command referenced an `.xlsx` file while the setup generated a `.csv`. It also found an outdated README link. Codex corrected both references, reran the holiday experiment successfully, and submitted the GitHub review on Camille’s behalf at her request.
+
+**Human verification.** Camille ran the project herself from a fresh clone at `bb33471`. She reproduced the holdout MAEs of **6.414** for the weekday-and-shift average and **6.517** for seven-leaf boosting across **525 shifts**. She also reproduced the staffing results, verified the September 25 example in the offline dashboard, and confirmed that the missing-week test still issued all **21 forecasts and intervals**. She personally checked both documentation fixes at `56d71ca` and confirmed that interval calibration uses errors only from shifts that had already finished.
