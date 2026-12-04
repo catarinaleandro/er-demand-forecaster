@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ER Demand Forecaster</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Geist, Inter, system-ui, sans-serif;
+      color: #172e37;
+      background: #edf3f2;
+      --muted: #4f646b;
+      --line: #dce7e5;
+      --teal: #086e5f;
+      --actual: #344b69;
+      --band: #d1ebe3;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 1352px; padding: 28px 34px 48px; margin: auto; }
+    .hero {
+      display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 24px;
+      padding: 32px 34px; margin-bottom: 20px; border-radius: 18px; color: #fff;
+      background: radial-gradient(ellipse at top right, #205e5b 0, transparent 68%), #102d37;
+    }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: clamp(31px, 4.2vw, 53px); letter-spacing: -.055em; line-height: 1.08; font-weight: 660; }
+    h2 { font-size: clamp(21px, 2.4vw, 27px); letter-spacing: -.035em; line-height: 1.22; }
+    h3 { margin: 0; font-size: 16px; letter-spacing: -.015em; }
+    p, .meta { color: var(--muted); font-size: 14px; line-height: 1.55; }
+    .hero p { margin-top: 9px; color: #c2d8d8; }
+    .hero .purpose { max-width: 63ch; margin-top: 13px; color: #f0f8f7; font-size: 16px; }
+    .hero-period { padding-left: 17px; border-left: 1px solid #68908e; }
+    .hero-period span, .hero-period strong { display: block; }
+    .hero-period span { color: #c2d8d8; font-size: 12px; margin-bottom: 4px; }
+    .hero-period strong { font-size: 14px; font-weight: 600; }
+    .panel { background: #fff; border: 1px solid var(--line); border-radius: 17px; padding: 23px 26px; box-shadow: 0 3px 10px #15312e08; }
+    .forecast-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(236px, 27%); gap: 18px; margin-bottom: 18px; }
+    .forecast, .staffing { min-width: 0; }
+    .filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 12px; }
+    .section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 15px 20px; }
+    .section-head .filters { flex: 0 1 340px; }
+    label { display: grid; gap: 6px; min-width: 0; color: #40565c; font-size: 12px; font-weight: 640; }
+    select { width: 100%; min-height: 39px; background: #f7faf9; padding: 7px 9px; border: 1px solid #c7d9d5; border-radius: 8px; color: #192f36; font: inherit; font-size: 13px; }
+    :is(select, button, summary, canvas):focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 8px 17px; margin: 17px 0 5px; font-size: 12px; color: #41565e; }
+    .legend span::before { content: ''; display: inline-block; width: 17px; margin-right: 6px; vertical-align: middle; border-top: 2px solid var(--teal); }
+    .legend .band::before { height: 9px; border: 0; background: var(--band); border-radius: 2px; }
+    .legend .observed::before { border-top: 2px dashed var(--actual); }
+    .chart-help { margin-top: 5px; font-size: 13px; }
+    .chart-wrap { position: relative; }
+    canvas { width: 100%; height: 296px; display: block; }
+    .chart-guide { position: absolute; top: 16px; bottom: 29px; border-left: 1px dashed #7e9597; pointer-events: none; }
+    .tooltip { position: absolute; padding: 8px 10px; background: #142d3a; color: white; border-radius: 6px; font-size: 12px; line-height: 1.45; white-space: pre-line; pointer-events: none; }
+    .forecast-aside { display: grid; gap: 14px; align-content: start; }
+    .stats { margin: 5px 0 0; }
+    .stats > div { padding: 13px 0 11px; border-bottom: 1px solid var(--line); }
+    .stats > div:last-child { padding-bottom: 0; border: 0; }
+    .stats dt { color: var(--muted); font-size: 12px; }
+    .stats dd { margin: 3px 0 0; font-size: 25px; font-weight: 650; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+    .risk { background: #fff7e8; border-color: #ecdbb6; }
+    .risk h3 { color: #604414; }
+    .risk-value { color: #704712; margin: 6px 0 4px; font-size: 29px; font-weight: 660; letter-spacing: -.04em; line-height: 1; }
+    .risk .meta { color: #654f2d; font-size: 13px; }
+    .example { margin-top: 16px; padding: 12px 14px; background: #eff7f5; border-radius: 9px; }
+    .example p { margin-top: 4px; }
+    .scenarios { margin-top: 12px; }
+    .scope-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-top: 18px; }
+    .scope { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 3px; border-radius: 9px; background: #edf4f2; }
+    .scope button { min-height: 35px; border: 0; border-radius: 7px; padding: 5px 11px; color: #40565c; background: transparent; font: inherit; font-size: 12px; cursor: pointer; }
+    .scope button[aria-pressed="true"] { background: #173b43; color: white; }
+    .table-wrap { overflow-x: auto; }
+    .import { max-width: 620px; }
+    .import h2 { margin-bottom: 8px; }
+    .import input { margin-top: 8px; font: inherit; }
+    .import-status { margin-top: 8px; }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+    caption { text-align: left; padding-bottom: 8px; font-weight: 650; color: #334d58; }
+    th, td { text-align: right; padding: 10px 11px; border-bottom: 1px solid var(--line); }
+    th:first-child, td:first-child { text-align: left; }
+    thead th { background: #eff5f4; font-size: 12px; font-weight: 650; color: #294552; }
+    .scenarios table { min-width: 660px; }
+    .scenarios tbody tr:first-child { background: #e8f5ef; font-weight: 650; }
+    .method { margin-top: 12px; }
+    summary { cursor: pointer; color: #285466; font-size: 13px; }
+    @media (max-width: 900px) {
+      .forecast-layout { grid-template-columns: minmax(0, 1fr); }
+      .forecast-aside { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 680px) {
+      main { padding: 16px 13px 28px; }
+      .hero { padding: 23px 18px; margin-bottom: 13px; gap: 17px; }
+      .panel { padding: 16px; border-radius: 13px; }
+      .section-head .filters { flex-basis: 100%; }
+      .forecast-layout { gap: 12px; margin-bottom: 12px; }
+      .forecast-aside { gap: 12px; }
+      canvas { height: 245px; }
+    }
+    @media (max-width: 430px) {
+      .forecast-aside { grid-template-columns: minmax(0, 1fr); }
+      .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+      .stats > div { border-bottom: 0; padding-bottom: 0; }
+      .stats dd { font-size: 20px; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header class="hero">
+    <div>
+      <h1>ER Demand Forecaster</h1>
+      <p>University of Iowa Hospitals and Clinics</p>
+      <p class="purpose">Replay a past week to see how many patients the ER expected, what actually happened, and how different staffing plans would have handled the arrivals.</p>
+    </div>
+    <div class="hero-period" id="hero-period" hidden>
+      <span>Historical weeks available</span>
+      <strong id="validation-period"></strong>
+    </div>
+  </header>
+  <section id="local-import" class="panel import" aria-labelledby="import-heading" hidden>
+    <h2 id="import-heading">Load the historical dashboard</h2>
+    <p>Select your exported <strong>er_demand_forecaster.html</strong> file. The app reads it in this browser and keeps the data on your device.</p>
+    <label>Dashboard file <input id="local-file" type="file" accept=".html,text/html"></label>
+    <p id="import-status" class="import-status" role="status"></p>
+  </section>
+  <div id="dashboard-content" hidden>
+  <div class="forecast-layout">
+    <section class="panel forecast" aria-labelledby="forecast-heading">
+      <div class="section-head">
+        <div><h2 id="forecast-heading">What happened that week?</h2><p id="forecast-period"></p></div>
+        <div class="filters">
+          <label>Week to replay <select id="week"></select></label>
+          <label>Forecast method <select id="model"></select></label>
+        </div>
+      </div>
+      <div class="legend" aria-hidden="true">
+        <span>Expected arrivals</span><span class="band">Likely range (80% interval)</span><span class="observed">Actual arrivals</span>
+      </div>
+      <p class="chart-help">Each point is one eight-hour shift. When the dashed line rises above the shaded area, more patients arrived than the model’s high estimate.</p>
+      <div class="chart-wrap">
+        <canvas id="chart" role="img" aria-label="Historical arrivals per shift, forecast and prediction interval. The shift data table follows."></canvas>
+        <span id="chart-guide" class="chart-guide" aria-hidden="true" hidden></span>
+        <output id="tooltip" class="tooltip" hidden></output>
+      </div>
+      <details class="method"><summary>View shift data</summary><div id="shift-data" class="table-wrap"></div></details>
+    </section>
+    <aside class="forecast-aside" aria-label="Forecast diagnostics">
+      <section class="panel" aria-labelledby="summary-heading">
+        <h3 id="summary-heading">Selected week</h3>
+        <dl class="stats">
+          <div><dt>Patients who arrived</dt><dd id="observed-total"></dd></div>
+          <div><dt>Shifts where arrivals were in range</dt><dd id="coverage"></dd></div>
+          <div><dt>Average forecast miss, in arrivals per shift</dt><dd id="weekly-mae"></dd></div>
+        </dl>
+      </section>
+      <section class="panel risk" id="peak-note" aria-labelledby="peak-heading" hidden>
+        <h3 id="peak-heading">When the ER got busy</h3>
+        <p class="risk-value" id="peak-rate"></p>
+        <p class="meta" id="peak-detail"></p>
+      </section>
+      <details class="panel">
+        <summary>Why the weekday-and-shift average is the default</summary>
+        <p class="method">On a separate final test of 525 shifts, it missed by 6.41 arrivals per shift on average, compared with 6.52 for gradient boosting. <a href="https://github.com/catarinaleandro/er-demand-forecaster/blob/final-holdout/evidence/week_14/README.md#final-holdout-and-robustness" rel="noopener noreferrer">See final test results</a>.</p>
+      </details>
+    </aside>
+  </div>
+  <section class="panel staffing" aria-labelledby="staffing-heading">
+    <div class="section-head">
+      <div><h2 id="staffing-heading">How many physicians would the forecast suggest?</h2><p>Try staffing for the expected arrivals or for the high estimate.</p></div>
+      <div class="filters">
+        <label>Assumed arrivals one physician can handle per shift <select id="capacity"></select></label>
+        <label>How much more costly is a shortage? <select id="ratio"></select></label>
+      </div>
+    </div>
+    <div class="example">
+      <h3 id="example-heading"></h3>
+      <p id="staffing-example"></p>
+    </div>
+    <div class="scope-bar">
+      <div class="scope" role="group" aria-label="Staffing comparison period">
+        <button type="button" data-scope="week" aria-pressed="true">This week</button>
+        <button type="button" data-scope="overall" aria-pressed="false">All historical weeks</button>
+      </div>
+      <span class="meta" id="assumptions"></span>
+    </div>
+    <div class="scenarios" id="scenarios" aria-live="polite"></div>
+    <details class="method">
+      <summary>How to read the staffing table</summary>
+      <p class="method">A physician-shift is one physician working one eight-hour shift. A shift is over capacity when actual arrivals exceed what the scheduled physicians could handle under your assumption. The comparison score combines arrivals above capacity and unused capacity. A lower score means a better trade-off under your settings.</p>
+    </details>
+    <p class="method">This is a historical simulation. It uses assumed physician capacity and measures arrivals, so the results are for exploring trade-offs.</p>
+  </section>
+  </div>
+</main>
+<script id="dashboard-data" type="application/json">__DASHBOARD_DATA__</script>
+<script>
+  let data = JSON.parse(document.querySelector('#dashboard-data').textContent);
+  const labels = {weekday_shift_mean: 'Weekday-and-shift average', boosting_7_leaves: 'Gradient boosting'};
+  const controls = Object.fromEntries(['week', 'model', 'capacity', 'ratio'].map(id => [id, document.getElementById(id)]));
+  const canvas = document.querySelector('#chart');
+  const tooltip = document.querySelector('#tooltip');
+  const guide = document.querySelector('#chart-guide');
+  const scopeButtons = document.querySelectorAll('[data-scope]');
+  const integer = new Intl.NumberFormat('en-US');
+  const decimal = new Intl.NumberFormat('en-US', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+  let chartPoints = [];
+  let scenarioScope = 'week';
+
+  function dateLabel(value) {
+    const [year, month, day] = value.slice(0, 10).split('-').map(Number);
+    return new Intl.DateTimeFormat('en-US', {month: 'short', day: 'numeric', timeZone: 'UTC'}).format(new Date(Date.UTC(year, month - 1, day)));
+  }
+
+  function setup(select, values, selected, text) {
+    select.replaceChildren(...values.map(value => new Option(text(value), value)));
+    select.value = selected;
+  }
+
+  function table(caption, headings, rows) {
+    const result = document.createElement('table');
+    result.createCaption().textContent = caption;
+    const header = result.createTHead().insertRow();
+    headings.forEach(heading => {
+      const cell = document.createElement('th');
+      cell.scope = 'col';
+      cell.textContent = heading;
+      header.append(cell);
+    });
+    const body = result.createTBody();
+    rows.forEach(values => {
+      const row = body.insertRow();
+      values.forEach(value => { row.insertCell().textContent = value; });
+    });
+    const wrapper = document.createElement('div');
+    wrapper.className = 'table-wrap';
+    wrapper.append(result);
+    return wrapper;
+  }
+
+  function draw(rows) {
+    const {width, height} = canvas.getBoundingClientRect();
+    if (!width || !height) return;
+    const scale = window.devicePixelRatio || 1;
+    canvas.width = width * scale;
+    canvas.height = height * scale;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(scale, scale);
+    const theme = getComputedStyle(document.documentElement);
+    const color = token => theme.getPropertyValue(token).trim();
+    const left = 36, right = width - 16, bottom = height - 30, top = 17;
+    const ymax = Math.max(20, 20 * Math.ceil(Math.max(...rows.map(r => Math.max(r.upper, r.actual))) / 20));
+    const y = value => bottom - value * (bottom - top) / ymax;
+    const x = index => left + index * (right - left) / Math.max(1, rows.length - 1);
+    chartPoints = rows.map((row, index) => ({x: x(index), row}));
+    ctx.font = '12px Geist, Inter, system-ui, sans-serif';
+    ctx.fillStyle = color('--muted');
+    for (let step = 0; step <= 4; step++) {
+      const tick = ymax * step / 4;
+      ctx.beginPath(); ctx.moveTo(left, y(tick)); ctx.lineTo(right, y(tick));
+      ctx.strokeStyle = color('--line'); ctx.lineWidth = 1; ctx.stroke();
+      ctx.textAlign = 'right'; ctx.fillText(integer.format(tick), left - 7, y(tick) + 4);
+    }
+    const path = (key, reverse = false) => {
+      const indices = rows.map((_, index) => index);
+      if (reverse) indices.reverse();
+      indices.forEach(index => ctx.lineTo(x(index), y(rows[index][key])));
+    };
+    ctx.beginPath(); path('upper'); path('lower', true); ctx.closePath();
+    ctx.fillStyle = color('--band'); ctx.fill();
+    for (const [key, token, dash] of [['forecast', '--teal', []], ['actual', '--actual', [5, 3]]]) {
+      ctx.beginPath(); path(key); ctx.setLineDash(dash); ctx.strokeStyle = color(token); ctx.lineWidth = 2.2; ctx.stroke();
+    }
+    ctx.setLineDash([]); ctx.textAlign = 'center'; ctx.fillStyle = color('--muted');
+    const dayStep = width < 450 ? 6 : 3;
+    rows.forEach((row, index) => {
+      if (index % dayStep === 0) ctx.fillText(dateLabel(row.target_shift), x(index), bottom + 20);
+    });
+  }
+
+  function activeWeek() {
+    return data.weeks.find(week => week.origin === controls.week.value);
+  }
+
+  function renderForecast() {
+    const week = activeWeek();
+    const rows = week.curves[controls.model.value];
+    const covered = rows.filter(row => row.actual >= row.lower && row.actual <= row.upper).length;
+    document.querySelector('#forecast-period').textContent = `${dateLabel(rows[0].target_shift)} – ${dateLabel(rows.at(-1).target_shift)} · ${rows.length} shifts`;
+    document.querySelector('#coverage').textContent = `${covered} / ${rows.length}`;
+    document.querySelector('#observed-total').textContent = integer.format(rows.reduce((total, row) => total + row.actual, 0));
+    document.querySelector('#weekly-mae').textContent = decimal.format(rows.reduce((total, row) => total + Math.abs(row.actual - row.forecast), 0) / rows.length);
+    document.querySelector('#shift-data').replaceChildren(table('Selected forecast week', ['Shift start', 'Forecast', 'Lower', 'Upper', 'Observed'], rows.map(row => [
+      row.target_shift.slice(0, 16), decimal.format(row.forecast), decimal.format(row.lower), decimal.format(row.upper), integer.format(row.actual),
+    ])));
+    tooltip.hidden = true;
+    guide.hidden = true;
+    draw(rows);
+  }
+
+  function renderExample() {
+    const rows = activeWeek().curves[controls.model.value];
+    const shift = rows.reduce((busiest, row) => row.forecast > busiest.forecast ? row : busiest);
+    const capacity = Number(controls.capacity.value);
+    const expectedStaff = Math.ceil(shift.forecast / capacity);
+    const upperStaff = Math.ceil(shift.upper / capacity);
+    document.querySelector('#example-heading').textContent = `Example from this week · ${dateLabel(shift.target_shift)}, ${shift.target_shift.slice(11, 16)}`;
+    document.querySelector('#staffing-example').textContent = `Using the ${labels[controls.model.value].toLowerCase()} and a capacity of ${capacity} arrivals per physician, the expected ${decimal.format(shift.forecast)} arrivals would take ${integer.format(expectedStaff)} physicians in the simulation. Planning for the high estimate of ${decimal.format(shift.upper)} would take ${integer.format(upperStaff)}.`;
+  }
+
+  function renderStaffing() {
+    const capacity = Number(controls.capacity.value), ratio = Number(controls.ratio.value);
+    document.querySelector('#assumptions').textContent = ratio === 1 ? 'Shortage and unused capacity are weighted equally' : `A shortage counts ${ratio} times as much as unused capacity`;
+    const headings = ['Staffing plan', 'Physician-shifts', 'Shifts over capacity', 'Arrivals above capacity', 'Extra physician-shifts', 'Comparison score'];
+    const selected = scenarioScope === 'week';
+    const source = selected ? activeWeek().staffing : data.overall;
+    const filtered = source.filter(row => row.patients_per_physician === capacity && row.shortage_to_excess_cost_ratio === ratio);
+    document.querySelector('#scenarios').replaceChildren(table(`${filtered[0].scored_shifts} shifts · lowest score first`, headings, filtered.map(row => [
+        `${labels[row.model]} · ${row.policy === 'point' ? 'Expected arrivals' : 'High estimate'}`, integer.format(row.physician_shifts), integer.format(row.shortage_shifts),
+        integer.format(row.arrivals_above_capacity), integer.format(row.excess_whole_physician_shifts), decimal.format(row.relative_cost),
+    ])));
+  }
+
+  function inspectShift(event) {
+    if (!chartPoints.length) return;
+    const point = chartPoints.reduce((a, b) => Math.abs(a.x - event.offsetX) < Math.abs(b.x - event.offsetX) ? a : b);
+    const row = point.row;
+    tooltip.textContent = `${row.target_shift.slice(0, 16)}\nObserved ${row.actual} · Forecast ${decimal.format(row.forecast)}\n80% interval ${decimal.format(row.lower)}–${decimal.format(row.upper)}`;
+    tooltip.hidden = false;
+    tooltip.style.left = `${Math.max(0, Math.min(point.x + 12, canvas.clientWidth - tooltip.offsetWidth))}px`;
+    tooltip.style.top = '12px';
+    guide.style.left = `${point.x}px`;
+    guide.hidden = false;
+  }
+  canvas.addEventListener('pointermove', inspectShift);
+  canvas.addEventListener('click', inspectShift);
+  canvas.addEventListener('pointerleave', () => {
+    tooltip.hidden = true;
+    guide.hidden = true;
+  });
+  const importer = document.querySelector('#local-import');
+  const content = document.querySelector('#dashboard-content');
+  function showDashboard() {
+    const weeks = data.weeks.map(week => week.origin);
+    const lastShift = data.weeks.at(-1).curves.boosting_7_leaves.at(-1).target_shift;
+    document.querySelector('#validation-period').textContent = `${weeks.length} weeks · ${dateLabel(weeks[0])} – ${dateLabel(lastShift)}, ${lastShift.slice(0, 4)}`;
+    document.querySelector('#hero-period').hidden = false;
+    const note = document.querySelector('#peak-note');
+    note.hidden = !data.peak;
+    if (data.peak) {
+      const {threshold, count, misses} = data.peak;
+      document.querySelector('#peak-rate').textContent = `${Math.round(100 * misses / count)}%`;
+      document.querySelector('#peak-detail').textContent = `Across all historical weeks, actual arrivals topped boosting’s high estimate in ${misses} of ${count} shifts with at least ${threshold} arrivals.`;
+    }
+    setup(controls.week, weeks, weeks.at(-1), dateLabel);
+    setup(controls.model, Object.keys(labels), 'weekday_shift_mean', value => labels[value]);
+    setup(controls.capacity, data.capacities, 10, String);
+    setup(controls.ratio, data.ratios, 3, value => value === 1 ? 'Same cost' : `${value}× as costly`);
+    content.hidden = false;
+    renderForecast();
+    renderExample();
+    renderStaffing();
+  }
+
+  async function loadLocalFile(event) {
+    const [file] = event.currentTarget.files;
+    if (!file) return;
+    const status = document.querySelector('#import-status');
+    try {
+      if (file.size > 10_000_000) throw new Error('The dashboard file exceeds 10 MB.');
+      const html = await file.text();
+      const block = html.match(/<script id="dashboard-data" type="application\/json">([\s\S]*?)<\/script>/);
+      const candidate = block && JSON.parse(block[1]);
+      if (!candidate?.weeks?.length || !candidate.overall?.length || !candidate.capacities?.includes(10) || !candidate.ratios?.includes(3)) {
+        throw new Error('Choose the HTML file exported by the ER Demand Forecaster.');
+      }
+      data = candidate;
+      showDashboard();
+      status.textContent = '';
+    } catch (error) {
+      content.hidden = true;
+      status.textContent = error.message;
+    }
+  }
+
+  controls.week.addEventListener('change', () => { renderForecast(); renderExample(); renderStaffing(); });
+  controls.model.addEventListener('change', () => { renderForecast(); renderExample(); });
+  controls.capacity.addEventListener('change', () => { renderExample(); renderStaffing(); });
+  controls.ratio.addEventListener('change', renderStaffing);
+  scopeButtons.forEach(button => button.addEventListener('click', () => {
+    scenarioScope = button.dataset.scope;
+    scopeButtons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+    renderStaffing();
+  }));
+  if (data) {
+    showDashboard();
+  } else {
+    importer.hidden = false;
+    document.querySelector('#local-file').addEventListener('change', loadLocalFile);
+  }
+  new ResizeObserver(() => {
+    if (!content.hidden) draw(activeWeek().curves[controls.model.value]);
+  }).observe(canvas);
+</script>
+</body>
+</html>
