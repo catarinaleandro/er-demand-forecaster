@@ -2268,7 +2268,7 @@ html>body{padding:0}</style>
       </table>
       <h3>Final holdout result</h3>
       <p><strong>6.517 arrivals per shift MAE</strong> for the validation-selected model, seven-leaf gradient boosting, over 525 shifts (25 weeks).</p>
-      <p>The replay shows a 27-week subset of validation.</p>
+      <p id="replay-scope"></p>
     </div>
   </section>
   </div>
@@ -2807,6 +2807,7 @@ html>body{padding:0}</style>
   function showDashboard() {
     const weeks = data.weeks.map(week => week.origin);
     const lastShift = data.weeks.at(-1).curves.boosting_7_leaves.at(-1).target_shift;
+    root.querySelector('#replay-scope').textContent = `The replay shows ${weeks.length} weeks from the validation period.`;
     root.querySelector('#validation-period').textContent = `· ${weeks.length} historical weeks, ${lastShift.slice(0, 4)}`;
     root.querySelector('#hero-period').hidden = false;
     setup(controls.week, weeks, weeks.at(-1), dateLabel);
@@ -2823,17 +2824,19 @@ html>body{padding:0}</style>
     const candidate = JSON.parse(json);
     const numbers = (values, defaultValue) => Array.isArray(values) && values.includes(defaultValue) &&
       values.every(value => Number.isFinite(value) && value > 0);
-    const validShift = row => row && /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(row.target_shift) &&
+    const inValidation = date => typeof date === 'string' &&
+      date.slice(0, 10) >= '2017-01-02' && date.slice(0, 10) < '2017-10-02';
+    const validShift = row => row && inValidation(row.target_shift) && /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(row.target_shift) &&
       Number.isFinite(shiftDate(row.target_shift).getTime()) &&
       [row.actual, row.forecast, row.lower, row.upper].every(Number.isFinite);
-    const validWeek = week => typeof week?.origin === 'string' && Number.isFinite(shiftDate(week.origin).getTime()) &&
+    const validWeek = week => inValidation(week?.origin) && Number.isFinite(shiftDate(week.origin).getTime()) &&
       Array.isArray(week.staffing) && Object.keys(labels).every(model => {
         const rows = week.curves?.[model];
         return Array.isArray(rows) && rows.length === 21 && rows.every(validShift);
       });
     if (!Array.isArray(candidate?.weeks) || !candidate.weeks.length || !candidate.weeks.every(validWeek) ||
         !Array.isArray(candidate.overall) || !numbers(candidate.capacities, 10) || !numbers(candidate.ratios, 3)) {
-      throw new Error('The historical forecast data is incomplete.');
+      throw new Error('Use a complete forecast export from the 2017 validation period ending October 1.');
     }
     return candidate;
   }

@@ -1,6 +1,6 @@
 # Exploratory holiday feature experiment
 
-The original holdout analysis found larger holiday errors. We tested whether holidays known at issue time improve the forecast using 143 rolling weeks from January 5, 2015 through October 1, 2017. This exploratory rerun included earlier Christmas and Thanksgiving periods. It used 3,003 shifts, including 45 holiday shifts across nine issue weeks. The October 2, 2017 onward holdout was excluded from fitting and scoring for this experiment.
+The original holdout analysis found larger holiday errors. As an exploratory follow-up to that observation, we tested whether holidays known at issue time improve the forecast using 143 rolling weeks from January 5, 2015 through October 1, 2017. This exploratory rerun included earlier Christmas and Thanksgiving periods. It used 3,003 shifts, including 45 holiday shifts across nine issue weeks. The October 2, 2017 onward holdout was excluded from fitting and scoring for this experiment. Any feature choice based on this follow-up would need an independent future evaluation.
 
 The comparison held the seven-leaf boosting settings, arrival lags, origins, and available target rows fixed. The shared flag combined the dates for Christmas and the day after, Thanksgiving and the day after, New Year's Eve and Day, and Independence Day. The separate variant gave each of those four families its own flag. The flags are computed from the calendar. Their values matched the original source indicators on all rows checked.
 

@@ -65,7 +65,7 @@ python src/staffing_percentile.py data/processed/ensemble-validation/forecasts.c
 python src/dashboard.py --output data/processed/dashboard/er_demand_forecaster.html
 ```
 
-Open the generated HTML in a browser or use the [live dashboard](https://er-demand-forecaster.vercel.app/). The live dashboard compares the point and upper-bound plans. The fourth command reproduces the separate [75th-percentile experiment](evidence/staffing-percentile.md). An optional Streamlit launcher is available after installing `requirements.txt`, via `python -m streamlit run src/dashboard.py`.
+Open the generated HTML in a browser or use the [live dashboard](https://er-demand-forecaster.vercel.app/). The live dashboard replays the 27 validation weeks and compares the point and upper-bound plans under simulated staffing assumptions. The final holdout appears as a summary result only. The fourth command reproduces the separate [75th-percentile experiment](evidence/staffing-percentile.md). An optional Streamlit launcher is available after installing `requirements.txt`, via `python -m streamlit run src/dashboard.py`.
 
 The dates have an exclusive end. Each weekly origin issues 21 eight-hour forecasts. The [final holdout evidence](evidence/week_14/README.md#final-holdout-and-robustness) gives the expected headline metrics. [Week 13](evidence/week_13/README.md#historical-staffing-simulation) documents the staffing assumptions. Generated files are stored locally under `data/processed/`.
 

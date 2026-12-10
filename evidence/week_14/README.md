@@ -2,7 +2,7 @@
 
 ## Historical dashboard
 
-The historical view uses the residual-calibrated intervals from Week 13. The selected week displays 21 eight-hour shifts with the point forecast, lower and upper prediction bounds, and observed arrivals. Users can switch between boosting and the weekday-and-shift baseline. A table exposes the same chart values.
+The historical view uses the residual-calibrated intervals from Week 13. The selected week displays 21 eight-hour shifts with the point forecast and prediction bounds. Historical replay reveals the observed arrivals for those shifts. Users can switch between boosting and the weekday-and-shift baseline. A table exposes the same chart values.
 
 The staffing controls use the three capacities and four cost ratios tested in the simulation. Four policies are ranked by relative cost for the selected week and for all 567 validation shifts. The dashboard shows the high-demand upper-bound misses and describes the cost units and capacity assumption. The generated view contains only the available validation origins, March 27 through September 25, 2017. The dashboard uses validation outcomes. The final holdout is reported separately below.
 
@@ -21,7 +21,9 @@ Validation selected seven-leaf gradient boosting as the final candidate (6.136 v
 
 MAE, RMSE, and width are in arrivals per shift. Seasonal MASE divides holdout MAE by the mean absolute same-shift, prior-week difference in pre-holdout data. Boosting won 12 of 25 paired weeks. Its weekly MAE was higher by 0.103 arrivals on average with a sample standard deviation of 0.367. The validation improvement did not reproduce on the later period. The proposal's fallback rule retained the weekday-and-shift benchmark for the historical replay. Both interval methods fell below nominal holdout coverage.
 
-**Final holdout MAE by shift start**
+**Descriptive holdout breakdown by shift start**
+
+These slices describe where forecast errors varied. A model switch based on the slices would need evaluation on a fresh future period.
 
 | Shift start | Holdout shifts | Weekday-and-shift average | Seven-leaf boosting |
 | --- | ---: | ---: | ---: |

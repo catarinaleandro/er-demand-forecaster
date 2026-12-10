@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from final_evaluation import HOLDOUT_START, VALIDATION_START
 from staffing import DEFAULT_CAPACITIES, DEFAULT_COST_RATIOS, simulate, summarize_scenarios
 from uncertainty import BOOSTING, MODELS
 
@@ -24,6 +25,10 @@ def make_hosted_dashboard():
 
 def make_dashboard(interval_file):
     intervals = pd.read_csv(interval_file)
+    for field in ("forecast_origin", "target_shift"):
+        dates = pd.to_datetime(intervals[field], errors="coerce")
+        if not dates.between(VALIDATION_START, HOLDOUT_START, inclusive="left").all():
+            raise ValueError("Replay inputs must be from the 2017 validation period before October 2.")
     outcomes, full_summary = simulate(intervals, DEFAULT_CAPACITIES, DEFAULT_COST_RATIOS)
     plot_columns = ["target_shift", "actual", "lower", "upper"]
     summary_columns = [
