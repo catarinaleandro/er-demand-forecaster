@@ -39,4 +39,12 @@ On the September 25 validation origin, removing one hourly input from the prior 
 
 Across 27 validation weeks, we simulated the final Sunday shift's arrival counts being unavailable at Monday forecast issue time. All 21 point forecasts and prediction intervals were still issued each week, with the boosting model using the weekday-and-shift fallback once per week. Boosting MAE increased from 6.043 to 6.087 arrivals per shift, and its interval coverage fell from 80.8% to 79.9%. The weekday-and-shift average stayed at 6.252 MAE to three decimal places, with coverage of 80.6% in both scenarios.
 
+To reproduce the 27-week late-data check, follow the [repository setup and pinned RData conversion](../../README.md#reproduce-the-submission), then run this command from the repository root:
+
+```bash
+OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python src/late_data_stress.py data/raw/uihc_ed_arrivals.csv --output data/processed/late-data-stress
+```
+
+The script leaves the first 12 validation weeks for interval calibration and scores March 27 through October 1, 2017. It replays each delay independently, withholding the previous Sunday's 16:00 shift from the point forecasts and interval calibration at Monday's issue time. The observed arrivals are used for scoring after each forecast. Compare MAE and coverage in `late_data_summary.csv`, and check forecast, interval, and fallback counts for each week in `late_data_by_week.csv`. Coverage is recorded as a fraction.
+
 The pinned RData-derived CSV reproduced point MAE, interval coverage, fallback checks, and staffing metrics. It corrects the earlier spreadsheet's temperature diagnostics. The final holdout contains only one shift above the pre-validation hot-decile cutoff when the original temperatures are used. See the [run command](../../README.md#reproduce-the-submission). Implementation and verification were prepared with Codex for Catarina. Team review is pending.
