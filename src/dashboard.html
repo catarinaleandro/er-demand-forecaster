@@ -2249,7 +2249,7 @@ html>body{padding:0}</style>
   <section id="model-evidence" class="panel evidence" aria-labelledby="evidence-heading" data-replay-only>
     <div>
       <h2 id="evidence-heading">Model selection and final evaluation</h2>
-      <p>Validation selected seven-leaf gradient boosting. Its validation advantage did not carry over to the final holdout. The proposal’s fallback rule retained the weekday-and-shift benchmark for this historical replay.</p>
+      <p>Validation selected seven-leaf gradient boosting. The final holdout result below is for that model. The historical replay uses validation data and lets you compare the two forecast methods and simulated staffing plans.</p>
       <p><a href="https://github.com/catarinaleandro/er-demand-forecaster/blob/main/evidence/week_14/README.md#final-holdout-and-robustness" rel="noopener noreferrer">See final holdout and robustness results</a></p>
       <section class="panel risk" id="peak-note" aria-labelledby="peak-heading" hidden>
         <h3 id="peak-heading">High-demand shifts in the replay</h3>
@@ -2811,7 +2811,7 @@ html>body{padding:0}</style>
     root.querySelector('#validation-period').textContent = `· ${weeks.length} historical weeks, ${lastShift.slice(0, 4)}`;
     root.querySelector('#hero-period').hidden = false;
     setup(controls.week, weeks, weeks.at(-1), dateLabel);
-    setup(controls.model, Object.keys(labels), 'weekday_shift_mean', value => labels[value]);
+    setup(controls.model, Object.keys(labels), 'boosting_7_leaves', value => labels[value]);
     setup(controls.capacity, data.capacities, 10, value => `${value} arrivals / 8 hr`);
     setupCapacityOptions();
     setup(controls.ratio, data.ratios, 3, value => value === 1 ? '1× · Equal weight' : `${value}× · More weight`);

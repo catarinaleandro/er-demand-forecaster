@@ -36,8 +36,8 @@ def residual_intervals(forecasts, model, *, upper_quantile=UPPER):
     return bounds
 
 
-def point_forecasts(shifts, start, end):
-    forecasts = backtest(shifts, start, end)
+def point_forecasts(shifts, start, end, *, include_baselines=True):
+    forecasts = backtest(shifts, start, end, include_baselines=include_baselines)
     features = build_features(shifts)
     columns, estimator = ENSEMBLES[BOOSTING]
     forecasts[BOOSTING] = predict_at_origins(forecasts, shifts, features, columns, partial(tree_pipeline, estimator))
@@ -68,8 +68,8 @@ def build_intervals(shifts, start, end):
     return forecasts, methods, crossed
 
 
-def evaluate(forecasts, methods, high_demand_threshold):
-    common = forecasts[["actual", *MODELS]].notna().all(axis=1)
+def evaluate(forecasts, methods, high_demand_threshold, *, models=MODELS):
+    common = forecasts[["actual", *models]].notna().all(axis=1)
     for bounds in methods.values():
         common &= bounds[["lower", "upper"]].notna().all(axis=1)
     paired = forecasts.loc[common]
@@ -94,7 +94,7 @@ def evaluate(forecasts, methods, high_demand_threshold):
             "mean_pinball": ((lower_pinball + upper_pinball) / 2).mean(),
             "high_demand_above_upper": upper_error.loc[high_demand].gt(0).mean(),
         })
-    for model in MODELS:
+    for model in models:
         error = (actual - paired[model]).loc[high_demand]
         points.append({
             "model": model,

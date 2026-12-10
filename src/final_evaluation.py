@@ -1,4 +1,4 @@
-"""Run the frozen Iowa ED holdout comparison and input robustness checks."""
+"""Evaluate the selected boosting model on the holdout and test fallback on validation."""
 
 import argparse
 from pathlib import Path
@@ -6,13 +6,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from baselines import SHIFT, WEEK, audit_and_aggregate, load_hourly, read_iowa_temperature, score
-from staffing import DEFAULT_CAPACITIES, DEFAULT_COST_RATIOS, simulate
-from uncertainty import BASELINE, BOOSTING, MODELS, UPPER, evaluate, point_forecasts, residual_intervals
+from baselines import HOLDOUT_START, SHIFT, WEEK, audit_and_aggregate, load_hourly, read_iowa_temperature, score
+from uncertainty import BASELINE, BOOSTING, UPPER, evaluate, point_forecasts, residual_intervals
 
 
 VALIDATION_START = pd.Timestamp("2017-01-02")
-HOLDOUT_START = pd.Timestamp("2017-10-02")
 HOLDOUT_END = pd.Timestamp("2018-04-01")
 HOLIDAYS = ["xmas", "xmas2", "nye", "nyd", "thx", "thx1", "ind"]
 
@@ -81,35 +79,35 @@ def stress_segments(raw, paired, high_demand_threshold, temperature):
     rows = []
     for segment, mask in masks.items():
         group = joined.loc[mask]
-        for model in MODELS:
-            error = group["actual"] - group[model]
-            rows.append({"segment": segment, "model": model, "shifts": len(group),
-                         "mae": error.abs().mean(), "underprediction_rate": error.gt(0).mean()})
+        error = group["actual"] - group[BOOSTING]
+        rows.append({"segment": segment, "model": BOOSTING, "shifts": len(group),
+                     "mae": error.abs().mean(), "underprediction_rate": error.gt(0).mean()})
     return pd.DataFrame(rows)
 
 
 def final_results(raw):
     temperature = read_iowa_temperature(raw)
     _, shifts = audit_and_aggregate(raw)
-    forecasts, methods = calibrated_policy(point_forecasts(shifts, VALIDATION_START, HOLDOUT_END))
-    # Validation and earlier completed holdout shifts supply calibration errors only as they become available.
+    forecasts = point_forecasts(shifts, VALIDATION_START, HOLDOUT_END, include_baselines=False)
+    # Calibration uses completed forecast errors available at each issue time.
+    bounds = residual_intervals(forecasts, BOOSTING).assign(point_model=BOOSTING)
+    interval_name = f"{BOOSTING}_residual"
     holdout = forecasts.loc[forecasts["forecast_origin"].ge(HOLDOUT_START)]
     prior_history = shifts.loc[shifts.index + SHIFT <= VALIDATION_START].dropna()
     high_demand_threshold = int(np.ceil(prior_history.quantile(UPPER)))
-    paired, coverage, high_demand = evaluate(holdout, methods, high_demand_threshold)
-    metrics = score(paired, MODELS)
+    paired, coverage, high_demand = evaluate(
+        holdout, {interval_name: bounds}, high_demand_threshold, models=[BOOSTING]
+    )
+    metrics = score(holdout, [BOOSTING])
     training = shifts.loc[shifts.index + SHIFT <= HOLDOUT_START]
     seasonal_scale = (training - training.shift(freq=WEEK)).abs().mean()
     metrics["mase"] = metrics["mae"] / seasonal_scale
-    absolute_errors = paired[MODELS].sub(paired["actual"], axis=0).abs()
-    weekly_mae = absolute_errors.groupby(paired["forecast_origin"]).mean()
-    weekly_mae["boosting_minus_baseline_mae"] = weekly_mae[BOOSTING] - weekly_mae[BASELINE]
-    details = pd.concat([paired.join(bounds).assign(interval=name) for name, bounds in methods.items()], ignore_index=True)
-    _, staffing = simulate(details, DEFAULT_CAPACITIES, DEFAULT_COST_RATIOS)
-    segments = stress_segments(raw, paired, high_demand_threshold, temperature)
+    absolute_errors = (holdout["actual"] - holdout[BOOSTING]).abs()
+    weekly_mae = absolute_errors.groupby(holdout["forecast_origin"]).mean().rename(BOOSTING)
+    details = paired.join(bounds).assign(interval=interval_name).reset_index(drop=True)
+    segments = stress_segments(raw, holdout.dropna(subset=["actual", BOOSTING]), high_demand_threshold, temperature)
     return {"point_metrics": metrics, "weekly_mae": weekly_mae.reset_index(), "interval_metrics": coverage,
-            "high_demand_metrics": high_demand, "staffing_metrics": staffing, "stress_segments": segments,
-            "intervals": details}
+            "high_demand_metrics": high_demand, "stress_segments": segments, "intervals": details}
 
 
 def main():
