@@ -18,6 +18,6 @@ Boosting used absolute-error loss, 100 iterations, a 0.05 learning rate, 30 mini
 
 The seven-leaf model improved validation MAE by 0.139 arrivals per shift (2.2%) over the weekday-and-shift baseline and had lower MAE in 22 of 39 weeks. The improvement fell below the 5% stretch goal. Removing both demand lags increased validation MAE by 0.211. The seven-leaf model improved average MAE across all three shifts, with the biggest change on the 16:00 shift (7.184 to 6.894). It had higher MAE on forecast days 3 and 6.
 
-Carry the seven-leaf model forward as the leading candidate for uncertainty and high-demand evaluation, with the weekday-and-shift mean as the comparison baseline. The final holdout starts on October 2, 2017 and was excluded from scoring. The earlier model forecasts matched the prior run. A single-origin check changed every arrival count from issue time onward and verified that all seven forecasts were identical across the 21 shifts.
+Carry the seven-leaf model forward as the leading candidate for uncertainty and high-demand evaluation, with the weekday-and-shift mean as the validation comparison baseline. The final holdout starts on October 2, 2017 and was excluded from scoring. The earlier model forecasts matched the prior run. A single-origin check changed every arrival count from issue time onward and verified that all seven forecasts were identical across the 21 shifts.
 
 Implementation and validation runs were prepared with Codex for Catarina. Team review is pending.

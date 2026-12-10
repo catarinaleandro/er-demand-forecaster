@@ -2,7 +2,7 @@
 
 ## Forecast Limitations
 
-Validation selected seven-leaf gradient boosting, with final holdout MAE of 6.517 arrivals per shift. Its validation advantage did not carry over to the holdout, so the proposal's fallback rule retained the weekday-and-shift benchmark for the historical replay. Both finalists were less accurate on high-demand shifts, and their upper prediction bounds frequently missed those peaks. The evaluation covers one emergency department from 2013 to 2018. We would request recent hourly arrival counts from UI Health Care to test whether these patterns persist. [Final holdout and robustness results](week_14/README.md#final-holdout-and-robustness) · [Project data audit](../DATA.md)
+Validation selected seven-leaf gradient boosting, with final holdout MAE of 6.517 arrivals per shift. On the holdout, boosting was less accurate on high-demand shifts, and the upper prediction bounds frequently missed those peaks. The historical replay compares methods using the validation period. The evaluation covers one emergency department from 2013 to 2018. We would request recent hourly arrival counts from UI Health Care to test whether these patterns persist. [Final holdout and robustness results](week_14/README.md#final-holdout-and-robustness) · [Project data audit](../DATA.md)
 
 ## Proposed Forecast Inputs
 

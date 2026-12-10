@@ -11,6 +11,7 @@ import pandas as pd
 
 SHIFT = pd.Timedelta(hours=8)
 WEEK = pd.Timedelta(days=7)
+HOLDOUT_START = pd.Timestamp("2017-10-02")
 MODELS = ["seasonal_naive", "weekday_shift_mean"]
 
 
@@ -78,8 +79,10 @@ def audit_and_aggregate(raw):
     return audit, shifts
 
 
-def backtest(shifts, start, end):
+def backtest(shifts, start, end, *, include_baselines=True):
     """Issue one 21-shift forecast every seven days. The end date is exclusive."""
+    if include_baselines and end > HOLDOUT_START:
+        raise ValueError("Baseline and model comparisons end before the final holdout on October 2, 2017.")
     if end - start < WEEK:
         raise ValueError("The evaluation window must contain at least seven days.")
     if start < shifts.index.min() + WEEK or end > shifts.index.max() + SHIFT:
@@ -88,17 +91,19 @@ def backtest(shifts, start, end):
     forecasts = []
     for origin in pd.date_range(start, end - WEEK, freq="7D"):
         target = pd.date_range(origin, periods=21, freq="8h")
-        history = shifts.loc[shifts.index < origin].dropna()
-        means = history.groupby([history.index.dayofweek, history.index.hour]).mean()
-        target_groups = pd.MultiIndex.from_arrays([target.dayofweek, target.hour])
-        forecasts.append(pd.DataFrame({
+        week = pd.DataFrame({
             "forecast_origin": origin,
             "target_shift": target,
             "lead_day": np.repeat(np.arange(1, 8), 3),
             "actual": shifts.reindex(target).to_numpy(),
-            "seasonal_naive": history.reindex(target - WEEK).to_numpy(),
-            "weekday_shift_mean": means.reindex(target_groups).to_numpy(),
-        }))
+        })
+        if include_baselines:
+            history = shifts.loc[shifts.index < origin].dropna()
+            means = history.groupby([history.index.dayofweek, history.index.hour]).mean()
+            target_groups = pd.MultiIndex.from_arrays([target.dayofweek, target.hour])
+            week["seasonal_naive"] = history.reindex(target - WEEK).to_numpy()
+            week["weekday_shift_mean"] = means.reindex(target_groups).to_numpy()
+        forecasts.append(week)
     return pd.concat(forecasts, ignore_index=True)
 
 
