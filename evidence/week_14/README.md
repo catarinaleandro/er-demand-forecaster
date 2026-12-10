@@ -21,6 +21,14 @@ The frozen comparison evaluated the weekday-and-shift average and seven-leaf gra
 
 MAE, RMSE, and width are in arrivals per shift. Seasonal MASE divides holdout MAE by the mean absolute same-shift, prior-week difference in pre-holdout data. Boosting won 12 of 25 paired weeks. Its weekly MAE was higher by 0.103 arrivals on average with a sample standard deviation of 0.367. The validation improvement did not reproduce on the later period. The weekday-and-shift average has stronger evidence as the default point forecast, and both interval methods fell below nominal holdout coverage.
 
+**Final holdout MAE by shift start**
+
+| Shift start | Holdout shifts | Weekday-and-shift average | Seven-leaf boosting |
+| --- | ---: | ---: | ---: |
+| 00:00 | 175 | **3.934** | 4.315 |
+| 08:00 | 175 | **7.610** | 7.768 |
+| 16:00 | 175 | 7.700 | **7.468** |
+
 Among 57 shifts with at least 77 observed arrivals, point-forecast MAE was 11.62 for the baseline and 11.53 for boosting. The corresponding upper bounds were exceeded on 47.4% and 56.1% of those shifts. The two methods retain a peak-demand weakness. Holiday MAE was near 10 arrivals per shift for both models across 18 shifts. Game-day, historical cold and hot decile, and high-arrival subgroup metrics are produced by the script. Observed temperatures are used solely for that retrospective diagnostic.
 
 At 10 assumed arrivals per physician and a 3:1 shortage cost, the boosting point rule had simulated cost 580.7 versus 582.5 for the baseline point rule. It used 37 more physician-shifts and produced 97 fewer arrivals above capacity. This is a 0.3% cost difference under hypothetical assumptions. The same parameter grid is included in the generated staffing metrics.
@@ -28,6 +36,16 @@ At 10 assumed arrivals per physician and a 3:1 shortage cost, the boosting point
 ### Missing arrivals fallback
 
 On the September 25 validation origin, removing one hourly input from the prior week triggered one fallback. Removing all 168 hourly observations from that week triggered 21 fallbacks. Both replays produced all 21 point forecasts and intervals. The fallback uses the weekday-and-shift point forecast and its calibrated interval whenever the boosting forecast is unavailable. Test-week MAE was 6.82 with complete history, 6.89 with one missing hour, and 6.84 with a missing week. This is one injected outage example. The holdout had no fallback events on the supplied complete data.
+
+Across 27 validation weeks, we simulated the final Sunday shift's arrival counts being unavailable at Monday forecast issue time. All 21 point forecasts and prediction intervals were still issued each week, with the boosting model using the weekday-and-shift fallback once per week. Boosting MAE increased from 6.043 to 6.087 arrivals per shift, and its interval coverage fell from 80.8% to 79.9%. The weekday-and-shift average stayed at 6.252 MAE to three decimal places, with coverage of 80.6% in both scenarios.
+
+To reproduce the 27-week late-data check, follow the [repository setup and pinned RData conversion](../../README.md#reproduce-the-submission), then run this command from the repository root:
+
+```bash
+OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python src/late_data_stress.py data/raw/uihc_ed_arrivals.csv --output data/processed/late-data-stress
+```
+
+The script leaves the first 12 validation weeks for interval calibration and scores March 27 through October 1, 2017. It replays each delay independently, withholding the previous Sunday's 16:00 shift from the point forecasts and interval calibration at Monday's issue time. The observed arrivals are used for scoring after each forecast. Compare MAE and coverage in `late_data_summary.csv`, and check forecast, interval, and fallback counts for each week in `late_data_by_week.csv`. Coverage is recorded as a fraction.
 
 The pinned RData-derived CSV reproduced point MAE, interval coverage, fallback checks, and staffing metrics. It corrects the earlier spreadsheet's temperature diagnostics. The final holdout contains only one shift above the pre-validation hot-decile cutoff when the original temperatures are used. See the [run command](../../README.md#reproduce-the-submission). Implementation and verification were prepared with Codex for Catarina. Team review is pending.
 
