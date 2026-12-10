@@ -1,6 +1,18 @@
-# AI assistance log
+# Generative AI disclosure
 
-Follow the course AI policy; confirm any disclosure format with the instructor. Team members remain responsible for submitted work, source citations, code correctness, and interpretation.
+I acknowledge the use of **OpenAI Codex** (model version not recorded) to develop and review parts of the forecasting pipeline, robustness tests, dashboard, and documentation. Camille also reported consulting **Anthropic Claude** (model version not recorded) for a plain-language explanation of the shift-level and late-data findings.
+
+**Prompts or prompt log:** See the [prompt and verification log](#prompt-and-verification-log). It records prompt summaries in the **Purpose and affected files** column. Representative requests were to compare the capstone methods with the AI and ML coursework, test missing or late arrivals, and audit how the dashboard distinguishes validation from the final holdout. Camille summarized her Claude request as asking what the shift breakdown and late-data fallback added.
+
+**Output used to:** Draft and revise Python code for data checks, forecasts, and staffing scenarios, build and revise the interactive dashboard, and edit the explanations of the evaluation and its limitations. The reported numbers come from the scripts run on the pinned Iowa data. Claude’s explanation helped interpret existing results.
+
+**I verified the resulting code, claims, calculations, citations, and interpretation by:** Using the documented checks below. Camille independently ran the pipeline from a fresh clone, reproduced the holdout MAEs and staffing results, and checked the offline dashboard and missing-data fallback. Codex-assisted checks confirmed the pinned source download, cross-checked the coursework references and forecast issue-time cutoffs, and rebuilt the validation dashboard to compare its figures with the live site.
+
+**I rejected or corrected the following material:** We replaced the spreadsheet’s corrupted temperature values by converting the pinned source directly, then verified the corrected data. We corrected an outdated README link, an experiment command with the wrong input extension, and dashboard wording that could confuse validation-based model selection with the final holdout evaluation.
+
+## Prompt and verification log
+
+The team is responsible for checking and explaining the submitted choices and results. The log distinguishes Codex-assisted checks from documented teammate verification.
 
 | Date | Tool / model | Purpose and affected files | Human validation | Reviewer |
 | --- | --- | --- | --- | --- |
@@ -35,8 +47,6 @@ Follow the course AI policy; confirm any disclosure format with the instructor. 
 | 2026-12-03 | OpenAI Codex | Consolidated the dashboard and follow-up experiments for submission review. The RData comparison exposed 168 corrupted temperatures in the earlier workbook. Corrected the weather evidence and reran the final evaluation from the pinned source. | Verified the source blob against upstream, compared arrival fields, and reproduced the core results in an isolated directory with exact source files. Teammate review and a fresh dependency install remain pending. | Team review pending |
 
 | 2026-12-03 | OpenAI Codex | User asked how the export error happened and to fix it. Codex traced the affected Excel cells to missing decimal separators and added a shared temperature validation check before weather and holdout analysis. | Compared rows against the original RData conversion. Confirmed the original workbook is rejected with 168 implausible values and the direct RData export passes. | Team review pending |
-
-For each later use record the prompt/task summary, affected notebook/code sections, what was accepted or revised, checks performed, and reviewer. Retain non-sensitive prompt/output excerpts when required by the course. Do not invent experiments, citations, results, or human approvals. Do not upload restricted data, credentials, or confidential records to AI services.
 
 ### December 3, 2026 — Fresh-clone verification and PR #1
 
