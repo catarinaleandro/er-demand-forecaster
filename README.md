@@ -6,6 +6,10 @@ Three-member ML capstone exploring emergency department arrival forecasting and 
 
 **Conclusion.** We selected seven-leaf gradient boosting on validation, where it achieved an MAE of **6.136 arrivals per shift** versus **6.275** for the weekday-and-shift baseline. In the original holdout comparison across **525 shifts**, boosting scored **6.517** versus **6.414** for the pre-specified baseline. Boosting’s validation advantage did not carry over, so the holdout provides no evidence that boosting improves on the baseline. See the [final evaluation](evidence/week_14/README.md#final-holdout-and-robustness) for the test protocol and the [limitations and next tests](evidence/forecast-limitations.md) for follow-up.
 
+## Recommendation
+
+We recommend using the dashboard as a **planning aid** to explore how expected demand and uncertainty affect physician coverage options. Before using it to inform real staffing decisions, UI Health Care should compare seven-day forecasts with the weekday-and-shift baseline on recent hourly ED arrivals, paying particular attention to missed demand peaks. The hospital should also check the simulated coverage against actual physician staffing hours, patient acuity, and the number of admitted patients waiting for beds. See the [Forecast Limitations and Validation Plan](evidence/forecast-limitations.md) for the testing and approval process.
+
 ## Team
 | Member | Proposed lead responsibility (confirm together) |
 | --- | --- |
