@@ -1,121 +1,2092 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-visualize-standalone>
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ER Demand Forecaster</title>
-  <style>
-    :root {
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com https://persistent.oaistatic.com/plugins/visualize/; style-src 'unsafe-inline' blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com https://persistent.oaistatic.com/plugins/visualize/charts/; img-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; font-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; media-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; worker-src blob:; connect-src blob: data:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>ER Demand Forecaster</title>
+<style>:root {
+  color-scheme: light dark;
+  background-color: var(
+    --background,
+    var(--color-background-primary, light-dark(rgb(255 255 255), rgb(24 24 24)))
+  ) !important;
+
+  /* Agent-facing contract; keep in sync with SKILL.md. */
+  --background: var(
+    --color-background-primary,
+    light-dark(rgb(255 255 255), rgb(24 24 24))
+  );
+  --foreground: var(
+    --color-text-primary,
+    light-dark(rgb(26 28 31), rgb(255 255 255))
+  );
+  --card: color-mix(in oklab, var(--foreground) 5%, var(--background));
+  --card-foreground: var(
+    --color-text-primary,
+    light-dark(rgb(26 28 31), rgb(255 255 255))
+  );
+  --popover: var(
+    --color-background-secondary,
+    light-dark(rgb(255 255 255), rgb(45 45 45))
+  );
+  --popover-foreground: var(
+    --color-text-primary,
+    light-dark(rgb(26 28 31), rgb(255 255 255))
+  );
+  --primary: var(
+    --color-text-info,
+    light-dark(rgb(51 156 255), rgb(131 195 255))
+  );
+  --primary-foreground: var(
+    --color-text-inverse,
+    light-dark(rgb(255 255 255), rgb(13 13 13))
+  );
+  --secondary: var(
+    --color-background-secondary,
+    light-dark(rgb(255 255 255 / 96%), rgb(54 54 54 / 96%))
+  );
+  --secondary-foreground: var(
+    --color-text-primary,
+    light-dark(rgb(26 28 31), rgb(255 255 255))
+  );
+  --muted: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --muted-foreground: var(
+    --color-text-secondary,
+    light-dark(rgb(26 28 31 / 49.4%), rgb(255 255 255 / 49.8%))
+  );
+  --accent: var(
+    --color-background-info,
+    light-dark(rgb(229 242 255), rgb(13 39 63))
+  );
+  --accent-foreground: var(
+    --color-text-info,
+    light-dark(rgb(51 156 255), rgb(131 195 255))
+  );
+  --destructive: var(
+    --color-text-warning,
+    light-dark(rgb(226 85 7), rgb(255 133 73))
+  );
+  --border: var(
+    --color-border-secondary,
+    light-dark(rgb(26 28 31 / 8%), rgb(255 255 255 / 8.2%))
+  );
+  --input: var(
+    --color-border-primary,
+    light-dark(
+      rgb(26 28 31 / 11.8%),
+      color-mix(in oklab, rgb(0 0 0) 10%, transparent)
+    )
+  );
+  --ring: var(
+    --color-ring-primary,
+    light-dark(rgb(51 156 255), rgb(131 195 255 / 76%))
+  );
+  --font-size-base: var(--font-text-md-size, 16px);
+  --blue: light-dark(rgb(51 156 255), rgb(51 156 255));
+  --orange: light-dark(rgb(226 85 7), rgb(251 106 34));
+  --green: light-dark(rgb(0 162 64), rgb(64 201 119));
+  --red: light-dark(rgb(224 46 42), rgb(255 103 100));
+  --purple: light-dark(rgb(146 79 247), rgb(173 123 249));
+  --yellow: light-dark(rgb(255 195 0), rgb(255 210 64));
+  --viz-series-1: var(--primary);
+  --viz-series-2: light-dark(rgb(243 136 59), rgb(245 154 86));
+  --viz-series-3: light-dark(rgb(93 201 119), rgb(116 213 139));
+  --viz-series-4: light-dark(rgb(235 119 177), rgb(240 143 192));
+  --viz-series-5: light-dark(rgb(155 121 236), rgb(170 145 239));
+  --viz-series-6: light-dark(rgb(58 185 177), rgb(90 203 194));
+
+  /* Internal implementation variables; not part of the agent contract. */
+  --font-sans:
+    -apple-system-body, ui-sans-serif, -apple-system, system-ui, "Segoe UI",
+    Helvetica, "Apple Color Emoji", Arial, sans-serif, "Segoe UI Emoji",
+    "Segoe UI Symbol";
+  --font-mono:
+    ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono",
+    monospace;
+  --font-size-normal: max(11px, var(--font-size-base));
+  --font-size-tooltip: calc(var(--font-size-base) - 1px);
+  --font-size-small: max(11px, calc(var(--font-size-base) - 2px));
+  --font-size-h1: calc(var(--font-size-normal) * 1.7142857143);
+  --font-size-h2: calc(var(--font-size-normal) * 1.4285714286);
+  --font-size-h3: calc(var(--font-size-normal) * 1.2857142857);
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --icon-size: 16px;
+  --line-height-normal: calc(var(--font-size-normal) * 1.5);
+  --line-height-tooltip: calc(var(--font-size-tooltip) * 1.4285714286);
+  --line-height-small: calc(var(--font-size-small) + 4px);
+  --corner-shape: round;
+  --radius: var(--border-radius-lg, 8px);
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.75);
+  --radius-lg: var(--radius);
+  --radius-2xl: calc(var(--radius) * 2);
+  --radius-full: 9999px;
+  --shadow-sm: 0 1px 2px -1px rgb(0 0 0 / 8%);
+  --checkmark-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 17'%3E%3Cpath d='M12.8961 3.64101C13.1297 3.41418 13.4984 3.37523 13.7779 3.56581C14.0571 3.75635 14.1554 4.11331 14.0299 4.41347L13.9615 4.53847L7.71151 13.7045C7.59411 13.8767 7.4063 13.9877 7.19881 14.0072C6.99136 14.0267 6.78564 13.9533 6.63826 13.806L2.88826 10.056L2.79842 9.9457C2.6192 9.67407 2.64927 9.30496 2.88826 9.06581C3.12738 8.82669 3.49647 8.79676 3.76815 8.97597L3.8785 9.06581L7.03084 12.2182L12.8053 3.74941L12.8961 3.64101Z'/%3E%3C/svg%3E");
+
+  /* Legacy aliases; not part of the current agent contract. */
+  --viz-bg: transparent;
+  --viz-panel: var(--card);
+  --viz-border: var(--border);
+  --viz-text: var(--foreground);
+  --viz-muted: var(--muted-foreground);
+  --viz-accent: var(--primary);
+  --viz-accent-text: var(--primary-foreground);
+  --viz-accent-bg: var(--accent);
+  --viz-font-size: var(--font-size-base);
+  --viz-warning: var(--destructive);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html > body {
+  /* Preserve MCP aliases for older inline renderers without creating :root cycles. */
+  --color-background-primary: var(
+    --background,
+    light-dark(rgb(255 255 255), rgb(24 24 24))
+  );
+  --color-text-primary: var(
+    --foreground,
+    light-dark(rgb(26 28 31), rgb(255 255 255))
+  );
+  --color-border-secondary: var(
+    --border,
+    light-dark(rgb(26 28 31 / 8%), rgb(255 255 255 / 8.2%))
+  );
+
+  margin: 0;
+  padding: var(--visualize-paint-gutter, 0px);
+  color: var(--foreground);
+  background: transparent !important;
+  font-family: var(--font-sans) !important;
+  -webkit-font-smoothing: antialiased;
+  font-size: var(--font-size-base);
+  line-height: calc(var(--font-size-base) * 1.625);
+  font-weight: var(--font-weight-normal);
+}
+
+.cursor-interaction {
+  cursor: var(--cursor-interaction, pointer);
+}
+
+a {
+  color: color-mix(in srgb, var(--viz-accent) 80%, var(--viz-text) 20%);
+  cursor: var(--cursor-interaction, pointer);
+  text-decoration: none;
+  text-underline-offset: 2px;
+  font-weight: inherit;
+}
+
+a:is(:hover, :focus-visible) {
+  text-decoration-line: underline;
+  text-decoration-style: dashed;
+  text-decoration-thickness: 0.5px;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p {
+  margin-block: 0;
+}
+p,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+li,
+.table {
+  font-family: var(--font-sans);
+}
+
+h1 {
+  font-size: calc(var(--font-size-base) * 1.5);
+  line-height: 1.3333333333;
+}
+
+h2 {
+  font-size: calc(var(--font-size-base) * 1.25);
+  line-height: 1.4;
+}
+h3 {
+  font-size: calc(var(--font-size-base) * 1.125);
+  line-height: 1.5555555556;
+}
+h4 {
+  font-size: var(--font-size-base);
+  line-height: 1.5;
+}
+h5,
+h6 {
+  font-size: var(--font-size-base);
+  line-height: calc(var(--font-size-base) * 1.625);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+b,
+strong,
+th {
+  font-weight: 600;
+}
+
+code:not(pre code) {
+  display: inline;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  corner-shape: var(--corner-shape);
+  background: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  word-break: break-word;
+}
+pre,
+pre code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.table {
+  width: 100%;
+  color: var(--foreground);
+  font: inherit;
+  text-align: start;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: calc(var(--font-size-base) * 0.875);
+  line-height: calc(var(--font-size-base) * 1.625);
+  font-family: var(--font-sans);
+}
+
+.table :is(th, td) {
+  padding-block: 10px;
+  padding-inline: 0 24px;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--border);
+  text-align: start;
+  vertical-align: top;
+  border-bottom-color: color-mix(in srgb, var(--foreground) 5%, transparent);
+}
+.table :is(th, td):not(:last-child) {
+  padding-inline-end: calc(var(--font-size-base) * 1.5);
+}
+
+.table-responsive > .table :is(th, td) {
+  overflow-wrap: break-word;
+}
+
+.table :is(th, td):last-child {
+  padding-inline-end: 0;
+}
+
+.table :is(caption, thead th) {
+  font-weight: 600;
+}
+
+.table thead :is(th, td) {
+  border-bottom-color: var(--border-strong, var(--input));
+  padding-block: calc(var(--font-size-base) / 2);
+  line-height: var(--font-size-base);
+}
+
+.table tbody tr:last-child :is(th, td) {
+  border-bottom: 0;
+}
+.table tbody :is(th, td) {
+  padding-block: calc(var(--font-size-base) * 0.625);
+}
+
+.table.table-sm :is(th, td) {
+  padding-block: 8px;
+}
+
+.table.table-sm :is(th, td):not(:last-child) {
+  padding-inline-end: 16px;
+}
+
+.table :is(.text-end, [align="right"]) {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.table :is(.text-center, [align="center"]) {
+  text-align: center;
+}
+
+.table .text-nowrap {
+  white-space: nowrap;
+}
+
+#widget {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  padding: 0;
+  background: transparent !important;
+}
+
+.card {
+  min-width: 0;
+  padding: 12px;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  border-radius: var(--radius-2xl);
+  corner-shape: var(--corner-shape);
+  color: var(--card-foreground);
+  background: var(--card);
+}
+
+.widget {
+  min-width: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-lg);
+  corner-shape: var(--corner-shape);
+  box-shadow: 0 0 0 0.5px var(--border-strong, var(--border));
+  color: var(--foreground);
+  background: var(--background);
+}
+
+#widget > :not(.card, .widget, .progress) {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.tooltip {
+  position: fixed;
+  z-index: 50;
+  top: 0;
+  left: 0;
+  width: max-content;
+  max-width: min(
+    20rem,
+    var(--tooltip-available-width, calc(100vw - 10px)),
+    calc(100vw - 10px)
+  );
+  max-height: min(
+    var(--tooltip-available-height, calc(100vh - 10px)),
+    calc(100vh - 10px)
+  );
+  border: 1px solid var(--border);
+  corner-shape: var(--corner-shape);
+  overflow-wrap: break-word;
+  white-space: normal;
+  pointer-events: none;
+  user-select: none;
+  font-family: var(--font-sans);
+  padding: 5px 12px;
+  border-color: color-mix(
+    in oklab,
+    light-dark(var(--primary-foreground), var(--foreground)) 5%,
+    transparent
+  );
+  border-radius: var(--radius-2xl);
+  color: light-dark(var(--primary-foreground), var(--foreground));
+  background: light-dark(var(--foreground), var(--popover));
+  box-shadow: 0 8px 18px rgb(15 23 42 / 20%);
+  letter-spacing: -0.15px;
+  font-size: calc(var(--font-size-base) * 14 / 16);
+  font-size: round(nearest, calc(var(--font-size-base) * 14 / 16), 1px);
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+}
+
+.viz-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(max(180px, 24%), 1fr));
+  gap: 10px;
+}
+
+.viz-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.viz-stat-value {
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.25;
+}
+
+.viz-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+hr {
+  width: 100%;
+  height: 1px;
+  margin-block: 6px;
+  border: 0;
+  background: var(--border);
+}
+
+.nav {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 4px;
+}
+
+.progress {
+  display: flex;
+  height: 8px;
+  margin-block: calc((var(--line-height-normal, 1.5em) - 8px) / 2);
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--muted);
+}
+
+.progress-bar:only-child {
+  border-radius: var(--radius-full);
+}
+
+.progress-bar {
+  height: 100%;
+  flex-shrink: 0;
+  border: 0;
+  background: var(--viz-series-1);
+}
+
+.viz-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  color: color-mix(in srgb, var(--foreground) 40%, var(--muted-foreground));
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+  font-family: var(--font-sans);
+  font-size: calc(var(--font-size-base) * 14 / 16);
+  font-size: round(nearest, calc(var(--font-size-base) * 14 / 16), 1px);
+  font-weight: var(--font-weight-normal);
+  line-height: 1;
+}
+
+small,
+.text-small {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.text-muted {
+  color: var(--muted-foreground);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.viz-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.viz-controls > .form-label {
+  display: grid;
+  min-width: min(100%, 260px);
+  flex: 1 1 280px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px 12px;
+  margin-bottom: 0;
+}
+
+.viz-controls > .form-label > :is(.form-control, .form-range, .form-select) {
+  grid-column: 1 / -1;
+}
+
+.btn,
+.nav-link,
+.form-check-input,
+.form-control,
+.form-range,
+.form-select {
+  font: inherit;
+}
+
+/* Match inline alignment without overriding a containing flex or grid layout. */
+.btn,
+.nav-link,
+.form-control,
+.form-select,
+.form-range,
+.form-check {
+  vertical-align: middle;
+}
+
+.btn,
+.nav-link {
+  --btn-size: calc(12px + 2 * var(--control-spacing, 12px));
+  appearance: button;
+  display: inline-flex;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0 8px;
+  -webkit-app-region: no-drag;
+  border: 1px solid var(--input);
+  corner-shape: var(--corner-shape);
+  cursor: var(--cursor-interaction, pointer);
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  user-select: none;
+  -webkit-font-smoothing: inherit;
+  font-family: var(--font-sans);
+  height: fit-content;
+  min-height: var(--btn-size);
+  padding-inline: var(--control-spacing, 12px);
+  border-color: transparent;
+  border-radius: var(--radius-full);
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+  font-size: calc(var(--font-size-base) * 14 / 16);
+  font-size: round(nearest, calc(var(--font-size-base) * 14 / 16), 1px);
+  font-weight: var(--font-weight-normal);
+  line-height: 18px;
+}
+
+.btn {
+  border-color: var(--border);
+  color: var(--secondary-foreground);
+  background: var(--secondary);
+}
+
+/* Codex Button size="compact"; appearance stays with the button variant. */
+.btn-sm {
+  --btn-size: 24px;
+  padding-inline: 8px;
+  font-size: calc(var(--font-size-base) * 12 / 16);
+  font-size: round(nearest, calc(var(--font-size-base) * 12 / 16), 1px);
+  line-height: 16px;
+}
+
+.btn:is(.btn-block, .viz-tile) {
+  inline-size: 100%;
+}
+
+.btn.viz-tile {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+a.btn {
+  cursor: var(--cursor-interaction, pointer);
+  text-decoration: none;
+}
+
+.btn:not(:disabled):hover {
+  background: light-dark(
+    color-mix(in srgb, var(--foreground) 5.5%, transparent),
+    color-mix(in srgb, var(--foreground) 8%, transparent)
+  );
+}
+
+.nav-link:not(:disabled):not([aria-disabled="true"]):hover {
+  background: color-mix(in srgb, var(--foreground) 10%, transparent);
+}
+
+.btn-primary {
+  border-color: var(--border);
+  color: var(--primary-foreground);
+  background: var(--foreground);
+  background-clip: border-box;
+}
+
+.btn-primary .text-muted {
+  color: color-mix(in srgb, var(--primary-foreground) 50%, transparent);
+}
+
+.btn-primary:not(:disabled):hover {
+  background: color-mix(in srgb, var(--foreground) 80%, transparent);
+  background-clip: border-box;
+}
+
+.btn-ghost {
+  border-color: transparent;
+  color: var(--muted-foreground);
+  background: transparent;
+}
+
+.btn-ghost:not(:disabled):hover {
+  color: var(--muted-foreground);
+  background: light-dark(
+    color-mix(in srgb, var(--foreground) 5.5%, transparent),
+    color-mix(in srgb, var(--foreground) 8%, transparent)
+  );
+}
+
+.nav-pills .nav-link {
+  min-width: 0;
+  border-color: transparent;
+  color: var(--muted-foreground);
+  background: transparent;
+}
+
+.nav-justified .nav-link {
+  flex: 1 1 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.nav-pills .nav-link.active {
+  color: var(--foreground);
+  background: var(--muted);
+}
+
+/* Shared preview chrome; product styles stay inside each variant. */
+.viz-dotted-background {
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--foreground) 14%, transparent) 0.8px,
+    transparent 0.8px
+  );
+  background-position: center;
+  background-size: 16px 16px;
+}
+
+.viz-carousel {
+  position: relative;
+  min-width: 0;
+}
+
+.viz-carousel:has(> .viz-carousel-controls) {
+  min-height: calc(60px + var(--viz-carousel-picker-height, 0px));
+  padding-bottom: 60px;
+}
+
+.viz-carousel > [data-variant][hidden] {
+  display: none !important;
+}
+
+.viz-carousel > [data-variant] {
+  isolation: isolate;
+}
+
+.viz-carousel-controls {
+  --viz-carousel-hover: light-dark(
+    color-mix(in srgb, var(--foreground) 5.4%, transparent),
+    color-mix(in srgb, var(--foreground) 7.8%, transparent)
+  );
+  position: absolute;
+  z-index: 2;
+  bottom: 8px;
+  left: 50%;
+  display: flex;
+  width: max-content;
+  /* Leave room for the host's design-controls launcher at the trailing edge. */
+  max-width: calc(100% - 96px);
+  align-items: center;
+  gap: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  color: var(--foreground);
+  background: var(--background);
+  font-family: var(--font-sans);
+  /* Match the settings dropdown chrome independently of the content font size. */
+  font-size: 13px;
+  font-weight: var(--font-weight-normal);
+  line-height: 18px;
+  transform: translateX(-50%);
+  user-select: none;
+}
+
+/* Keep authored mockup button styles out of the shared carousel chrome. */
+.viz-carousel-controls button,
+.viz-carousel-picker > summary {
+  display: flex !important;
+  height: auto !important;
+  min-height: 30px;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px;
+  padding: 0 6px !important;
+  -webkit-app-region: no-drag;
+  border: 0 !important;
+  border-radius: 14px !important;
+  color: inherit !important;
+  background: transparent !important;
+  font: inherit !important;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.viz-carousel-controls > button,
+.viz-carousel-picker > summary {
+  position: relative;
+  isolation: isolate;
+}
+
+.viz-carousel-controls > button {
+  --icon-size: 16px;
+  width: 30px !important;
+  padding: 0 !important;
+}
+
+.viz-carousel-picker > summary {
+  padding-inline: 12px !important;
+}
+
+.viz-carousel-controls .viz-carousel-caret {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  margin: 0;
+  color: inherit;
+  transform: rotate(180deg);
+}
+
+.viz-carousel-controls > button > svg,
+.viz-carousel-controls .viz-carousel-caret,
+.viz-carousel-count {
+  opacity: 0.5;
+}
+
+.viz-carousel-controls > button::before,
+.viz-carousel-picker > summary::before {
+  position: absolute;
+  z-index: -1;
+  inset: 3px;
+  border-radius: 12px;
+  content: "";
+  pointer-events: none;
+}
+
+.viz-carousel-controls > button:hover::before,
+.viz-carousel-picker > summary:hover::before {
+  background: var(--viz-carousel-hover);
+}
+
+.viz-carousel-controls > button,
+.viz-carousel-controls [data-lucide],
+.viz-carousel-controls .lucide {
+  flex-shrink: 0;
+}
+
+.viz-carousel-picker {
+  min-width: 0;
+}
+
+.viz-carousel-picker > summary {
+  min-width: 0;
+  list-style: none;
+}
+
+.viz-carousel-picker > summary::-webkit-details-marker {
+  display: none;
+}
+
+.viz-carousel-count {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.viz-carousel-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.viz-carousel-options {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 4px);
+  left: 0;
+  display: flex;
+  max-height: 240px;
+  flex-direction: column;
+  gap: 2px;
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--background);
+  box-shadow: 0 4px 12px light-dark(rgb(0 0 0 / 6%), rgb(0 0 0 / 25%));
+}
+
+.viz-carousel-options > button {
+  border-radius: max(0px, calc(var(--radius-lg) - 5px)) !important;
+  width: 100% !important;
+  min-height: 28px;
+  justify-content: flex-start !important;
+  padding: 4px 8px !important;
+  font-size: var(--font-size-small) !important;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.viz-carousel-options > [aria-current="true"],
+.viz-carousel-options > button:hover {
+  background: var(--viz-carousel-hover) !important;
+}
+
+.btn:disabled,
+.nav-link:disabled,
+.nav-link[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+[data-lucide] {
+  stroke-width: 1.6;
+}
+
+.form-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--foreground);
+}
+
+.form-control {
+  display: block;
+  width: 100%;
+  padding: 0 8px;
+  outline: none;
+  border: 1px solid var(--input);
+  corner-shape: var(--corner-shape);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  height: calc(12px + 2 * var(--control-spacing, 12px));
+  min-height: calc(12px + 2 * var(--control-spacing, 12px));
+  padding-inline: calc(4px + var(--control-spacing, 12px) / 2);
+  border-color: var(--input);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--popover) 96%, transparent);
+  font-size: calc(var(--font-size-base) * 14 / 16);
+  font-size: round(nearest, calc(var(--font-size-base) * 14 / 16), 1px);
+  font-weight: var(--font-weight-normal);
+  line-height: 1.4285714286;
+}
+.form-control:is(
+  [type="file"],
+  [type="date"],
+  [type="datetime-local"],
+  [type="month"],
+  [type="week"],
+  [type="color"]
+) {
+  height: calc(12px + 2 * var(--control-spacing, 12px));
+  min-height: calc(12px + 2 * var(--control-spacing, 12px));
+  line-height: 18px;
+}
+.form-control:is(
+  [type="date"],
+  [type="datetime-local"],
+  [type="month"],
+  [type="week"]
+) {
+  padding-inline: var(--control-spacing, 12px);
+}
+
+.form-control::placeholder {
+  color: var(--muted-foreground);
+}
+
+.form-control[type="file"] {
+  overflow: hidden;
+  cursor: var(--cursor-interaction, pointer);
+  padding: 0;
+}
+
+.form-control[type="file"]::file-selector-button {
+  padding: 0 8px;
+  border: 0;
+  border-right: 1px solid var(--input);
+  color: var(--secondary-foreground);
+  background: var(--secondary);
+  cursor: inherit;
+  font: inherit;
+  min-height: calc(10px + 2 * var(--control-spacing, 12px));
+  padding-inline: var(--control-spacing, 12px);
+  margin-inline-end: var(--control-spacing, 12px);
+}
+
+.form-control[type="file"]:not(:disabled):hover::file-selector-button {
+  background: color-mix(in srgb, var(--foreground) 6%, var(--secondary));
+}
+
+.form-control-color[type="color"] {
+  width: 40px;
+  height: calc(12px + 2 * var(--control-spacing, 12px));
+  padding: 3px;
+  cursor: var(--cursor-interaction, pointer);
+}
+
+.form-control-color[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.form-control-color[type="color"]::-webkit-color-swatch {
+  border: 0;
+  border-radius: calc(var(--radius-lg) - 4px);
+  corner-shape: var(--corner-shape);
+}
+
+textarea.form-control {
+  height: auto;
+  resize: vertical;
+  min-height: 96px;
+  padding: 8px 10px;
+}
+
+.form-control:focus-visible {
+  border-color: var(--ring);
+  box-shadow: none;
+}
+.form-control:disabled {
+  color: var(--muted-foreground);
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+  opacity: 1;
+}
+.form-control[aria-invalid="true"] {
+  border-color: var(--red);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--red) 20%, transparent);
+}
+
+.form-control:disabled,
+.form-select:disabled {
+  cursor: not-allowed;
+}
+
+.form-select {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: fit-content;
+  min-height: calc(12px + 2 * var(--control-spacing, 12px));
+  margin: 0;
+  /* The secondary icon role is 14px at compact density and 16px at web density. */
+  --icon-size: calc(10px + var(--control-spacing, 12px) / 2);
+  /* Settings dropdowns retain a 12px inset and a 4px text-to-chevron gap. */
+  padding: 0 calc(16px + var(--icon-size)) 0 12px;
+  outline: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  corner-shape: var(--corner-shape);
+  color: var(--foreground);
+  background-color: var(--secondary);
+  background-image:
+    linear-gradient(
+      45deg,
+      transparent calc(50% - 0.6px),
+      var(--muted-foreground) calc(50% - 0.6px) calc(50% + 0.6px),
+      transparent calc(50% + 0.6px)
+    ),
+    linear-gradient(
+      135deg,
+      transparent calc(50% - 0.6px),
+      var(--muted-foreground) calc(50% - 0.6px) calc(50% + 0.6px),
+      transparent calc(50% + 0.6px)
+    );
+  background-position:
+    calc(100% - 12px - var(--icon-size) / 2) 50%,
+    calc(100% - 12px - var(--icon-size) * 0.18) 50%;
+  background-repeat: no-repeat;
+  background-size: calc(var(--icon-size) * 0.32) calc(var(--icon-size) * 0.32);
+  cursor: var(--cursor-interaction, default);
+  font-size: calc(var(--font-size-base) * 14 / 16);
+  font-size: round(nearest, calc(var(--font-size-base) * 14 / 16), 1px);
+  font-weight: var(--font-weight-normal);
+  line-height: 18px;
+}
+
+.form-select :is(option, optgroup) {
+  color: var(--popover-foreground);
+  background-color: var(--popover);
+}
+
+.form-select :is(option, optgroup):disabled {
+  color: var(--muted-foreground);
+}
+
+.form-select:not(:disabled):hover {
+  background-color: light-dark(
+    color-mix(in srgb, var(--foreground) 5.5%, transparent),
+    color-mix(in srgb, var(--foreground) 8%, transparent)
+  );
+}
+
+.form-select:focus-visible {
+  box-shadow: 0 0 0 2px var(--ring);
+}
+.form-select:disabled {
+  opacity: 0.4;
+}
+
+.form-check {
+  display: flex;
+  min-height: calc(12px + 2 * var(--control-spacing, 12px));
+  align-items: center;
+  gap: 6px;
+}
+
+.form-check-input {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  margin: 0;
+  border: 1px solid var(--input);
+  color: var(--primary-foreground);
+  background-color: transparent;
+  cursor: var(--cursor-interaction, default);
+  transition:
+    background-color 150ms,
+    border-color 150ms,
+    box-shadow 150ms;
+}
+
+.form-check:not(.form-switch) .form-check-input[type="checkbox"] {
+  corner-shape: round;
+  box-shadow: var(--shadow-sm);
+  position: relative;
+  width: calc(10px + var(--control-spacing, 12px) / 2);
+  height: calc(10px + var(--control-spacing, 12px) / 2);
+  border-color: var(--border-strong, var(--input));
+  border-radius: calc(var(--radius-sm) / 2);
+  background-color: transparent;
+  color: var(--foreground);
+}
+
+.form-check:not(.form-switch)
+  .form-check-input:not(:disabled):not(:checked):hover {
+  background-color: var(--card);
+}
+
+.form-check:not(.form-switch)
+  .form-check-input[type="checkbox"]:is(:checked, :indeterminate) {
+  border-color: var(--border-strong, var(--input));
+  background-color: color-mix(in srgb, var(--popover) 96%, transparent);
+}
+
+.form-check:not(.form-switch)
+  .form-check-input[type="checkbox"]:checked::before {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--primary-foreground);
+  content: "";
+  mask: var(--checkmark-image) center / 12px 12px no-repeat;
+  background-color: var(--foreground);
+}
+.form-check:not(.form-switch)
+  .form-check-input[type="checkbox"]:indeterminate::before {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 65%;
+  height: 6.65%;
+  margin: auto;
+  border-radius: var(--radius-full);
+  background: var(--foreground);
+  mask: none;
+  content: "";
+}
+
+.form-check-input[type="radio"] {
+  border-radius: var(--radius-full);
+  width: 16px;
+  height: 16px;
+  border: 0;
+  box-shadow: inset 0 0 0 1px var(--input);
+}
+
+.form-check-input[type="radio"]:checked {
+  border: 0;
+  background: radial-gradient(
+    circle,
+    var(--primary-foreground) 0 3px,
+    var(--foreground) 3px
+  );
+  box-shadow: none;
+}
+
+.form-check:not(.form-switch) .form-check-input:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.form-check:not(.form-switch) .form-check-input[type="checkbox"]:focus-visible {
+  border-color: var(--ring);
+  outline: none;
+  box-shadow: 0 0 0 2px var(--ring);
+}
+
+.form-check:not(.form-switch) .form-check-input:disabled {
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.form-check:not(.form-switch) .form-check-input:disabled + .form-check-label {
+  cursor: not-allowed;
+}
+.form-check:not(.form-switch) .form-check-input[type="radio"]:disabled,
+.form-check:not(.form-switch)
+  .form-check-input[type="radio"]:disabled
+  + .form-check-label {
+  opacity: 0.5;
+}
+
+.form-switch .form-check-input:disabled,
+.form-switch .form-check-input:disabled + .form-check-label {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.form-check-label {
+  color: var(--foreground);
+  cursor: var(--cursor-interaction, default);
+}
+
+.form-switch .form-check-input {
+  position: relative;
+  width: 32px;
+  height: 20px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--muted);
+  box-shadow: none;
+  transition: background-color 200ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.form-switch .form-check-input::before {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 1px solid light-dark(var(--primary-foreground), var(--foreground));
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-sm);
+  content: "";
+  transform: translate(2px, -50%);
+  transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
+  border-color: #fff;
+  background: #fff;
+}
+
+.form-switch .form-check-input:checked {
+  background: var(--blue);
+}
+
+.form-switch .form-check-input:checked::before {
+  transform: translate(14px, -50%);
+}
+
+.form-switch .form-check-input:focus-visible {
+  box-shadow: 0 0 0 2px var(--ring);
+  outline: none;
+}
+
+.form-range {
+  appearance: none;
+  display: block;
+  width: 100%;
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  accent-color: var(--primary);
+  height: calc(12px + 2 * var(--control-spacing, 12px));
+  min-height: calc(12px + 2 * var(--control-spacing, 12px));
+  outline: none;
+  border-radius: var(--radius-full);
+  color: var(--foreground);
+  background: transparent;
+}
+
+.form-range::-webkit-slider-runnable-track {
+  background: var(--form-range-track, var(--border));
+  height: 2px;
+  border-radius: var(--radius-full);
+}
+
+.form-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  margin-top: -9px;
+  border-color: transparent;
+  background: currentColor;
+  box-shadow: var(--shadow-sm);
+}
+
+/* Outline the native track and thumb, preserving the larger input hit area. */
+.form-range:focus-visible::-webkit-slider-runnable-track {
+  outline: 2px auto Highlight;
+  outline-color: -webkit-focus-ring-color;
+}
+
+.form-range::-moz-range-track {
+  background: var(--form-range-track, var(--border));
+  height: 2px;
+  border-radius: var(--radius-full);
+}
+
+.form-range::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  border-color: transparent;
+  background: currentColor;
+  box-shadow: var(--shadow-sm);
+}
+
+.form-range:focus-visible::-moz-range-thumb {
+  outline: 2px solid Highlight;
+  outline-offset: 2px;
+}
+
+.form-range:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.btn:not(.btn-primary, .viz-tile):is(
+  [aria-pressed="true"],
+  [aria-selected="true"],
+  .is-selected
+) {
+  border-color: transparent;
+  color: var(--primary-foreground);
+  background: var(--blue);
+}
+
+.btn.viz-tile:is([aria-pressed="true"], [aria-selected="true"], .is-selected) {
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+.btn:focus-visible,
+.nav-link:focus-visible {
+  outline-offset: 2px;
+  outline: none;
+  box-shadow: 0 0 0 2px var(--ring);
+}
+
+.viz-carousel-controls :is(button, summary):focus-visible {
+  outline: 2px solid var(--ring) !important;
+  outline-offset: 2px !important;
+}
+
+/* Web recipes are the default, including on renderers without inline style queries. */
+@supports (border-radius: if(style(--corner-shape: round): 1px; else: 2px)) {
+  /* Match the host's proportional text-sm scale at every text preference. */
+  .tooltip,
+  .viz-badge,
+  .btn,
+  .nav-link,
+  .form-control,
+  .form-select {
+    font-size: if(
+      style(--corner-shape: round): round(
+          nearest,
+          calc(var(--font-size-base) * 14 / 16),
+          1px
+        );
+        else: round(nearest, calc(var(--font-size-base) * 13 / 14), 1px)
+    );
+  }
+
+  .btn-sm {
+    font-size: if(
+      style(--corner-shape: round): round(
+          nearest,
+          calc(var(--font-size-base) * 12 / 16),
+          1px
+        );
+        else: round(nearest, calc(var(--font-size-base) * 12 / 14), 1px)
+    );
+  }
+
+  .btn,
+  .nav-link,
+  .form-select {
+    border-radius: if(
+      style(--corner-shape: round): var(--radius-full); else: var(--radius-lg)
+    );
+  }
+
+  .form-check:not(.form-switch) .form-check-input[type="checkbox"] {
+    border-radius: if(
+      style(--corner-shape: round): calc(var(--radius-sm) / 2);
+        else: calc(var(--radius-lg) * 0.4)
+    );
+  }
+
+  .tooltip {
+    font-weight: if(
+      style(--corner-shape: round): 600; else: var(--font-weight-normal)
+    );
+  }
+}
+
+@media (pointer: coarse) {
+  .viz-carousel:has(> .viz-carousel-controls) {
+    min-height: calc(76px + var(--viz-carousel-picker-height, 0px));
+    padding-bottom: 76px;
+  }
+
+  .btn,
+  .nav-link,
+  .viz-carousel-controls button,
+  .viz-carousel-picker > summary,
+  .form-control,
+  .form-select {
+    --btn-size: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  /* Keep small-screen WebKit from zooming when a text field receives focus. */
+  .form-control,
+  .form-select {
+    font-size: max(16px, calc(var(--font-size-base) * 14 / 16));
+    font-size: max(
+      16px,
+      round(nearest, calc(var(--font-size-base) * 14 / 16), 1px)
+    );
+  }
+  .form-control:is(
+    [type="file"],
+    [type="date"],
+    [type="datetime-local"],
+    [type="month"],
+    [type="week"],
+    [type="time"],
+    [type="color"]
+  ) {
+    height: 44px;
+    min-height: 44px;
+    font-size: max(16px, calc(var(--font-size-base) * 14 / 16));
+    font-size: max(
+      16px,
+      round(nearest, calc(var(--font-size-base) * 14 / 16), 1px)
+    );
+  }
+
+  .form-control[type="file"]::file-selector-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .form-control-color[type="color"] {
+    width: 44px;
+    height: 44px;
+  }
+
+  .form-control:is(
+    [type="date"],
+    [type="datetime-local"],
+    [type="month"],
+    [type="time"],
+    [type="week"]
+  ) {
+    min-width: 0;
+    max-width: 100%;
+    padding-block: 8px;
+  }
+
+  .form-check {
+    min-height: 44px;
+    padding-inline: 15px;
+  }
+
+  .form-check-input {
+    position: relative;
+  }
+
+  .form-check-input::after {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 44px;
+    height: 44px;
+    content: "";
+    transform: translate(-50%, -50%);
+  }
+
+  .form-check-label {
+    display: inline-flex;
+    min-width: 44px;
+    min-height: 44px;
+    align-items: center;
+  }
+
+  .form-range {
+    height: 44px;
+    touch-action: pan-y;
+  }
+}
+
+svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+#widget > svg {
+  width: 100%;
+}
+
+/* Model-authored chart rules can otherwise stretch icons after these styles load. */
+svg.lucide {
+  display: block;
+  width: var(--icon-size) !important;
+  height: var(--icon-size) !important;
+  flex: none;
+  margin: 0 !important;
+  stroke-width: 1.6;
+}
+
+.text-warning,
+.text-destructive {
+  color: var(--destructive);
+}
+
+html>body{padding:0}</style>
+</head>
+<body>
+<script type="application/json" id="codex-visualization-widget-state">__CODEX_VISUALIZATION_WIDGET_STATE__</script>
+<script>(() => {
+  const root = document.documentElement;
+  const mediaQuery = globalThis.matchMedia("(prefers-color-scheme: dark)");
+  const apply = Reflect.apply;
+  const isArray = Array.isArray;
+  const hasOwn = Object.hasOwn;
+  const parentWindow = globalThis.parent;
+  const stringify = JSON.stringify;
+  const parse = JSON.parse;
+  const encode = TextEncoder.prototype.encode.bind(new TextEncoder());
+  const initialStateElement = document.getElementById(
+    "codex-visualization-widget-state",
+  );
+  const initialGlobals = parse(initialStateElement?.textContent ?? "{}");
+  initialStateElement?.remove();
+  /** @type {Record<string, unknown> | null} */
+  let state = initialGlobals.widgetState ?? null;
+  const statePersistence = initialGlobals.statePersistence ?? "none";
+  let nextStateRequestId = 0;
+  /** @type {Map<number, { resolve: () => void; reject: (error: Error) => void; timeout: ReturnType<typeof globalThis.setTimeout>; serializedState: string }>} */
+  const pendingStateWrites = new Map();
+  const persistenceError = () =>
+    Object.assign(
+      new Error("The host could not persist the widget state update"),
+      {
+        code: -32000,
+        data: { code: "widget_state_persistence_failed", retryable: false },
+      },
+    );
+  /**
+   * @param {object} prototype
+   * @param {string} property
+   */
+  const getPrototypeGetter = (prototype, property) => {
+    // oxlint-disable-next-line typescript/unbound-method -- invoked through captured Reflect.apply
+    const getter = Object.getOwnPropertyDescriptor(prototype, property)?.get;
+    if (getter == null) {
+      throw new Error(`Missing ${property} getter`);
+    }
+    return getter;
+  };
+  const getMessageData = getPrototypeGetter(MessageEvent.prototype, "data");
+  const getMessagePorts = getPrototypeGetter(MessageEvent.prototype, "ports");
+  const getMessageSource = getPrototypeGetter(MessageEvent.prototype, "source");
+  // oxlint-disable-next-line typescript/unbound-method -- captured before the untrusted fragment runs
+  const addHostMessageListener = MessagePort.prototype.addEventListener;
+  // oxlint-disable-next-line typescript/unbound-method -- captured before the untrusted fragment runs
+  const postHostMessage = MessagePort.prototype.postMessage;
+  // oxlint-disable-next-line typescript/unbound-method -- captured before the untrusted fragment runs
+  const startHostPort = MessagePort.prototype.start;
+  // oxlint-disable-next-line typescript/unbound-method -- captured before the untrusted fragment runs
+  const stopMessagePropagation = Event.prototype.stopImmediatePropagation;
+  /** @type {MessagePort | null} */
+  let hostPort = null;
+  const postToHost = (type, payload) => {
+    if (hostPort != null) {
+      apply(postHostMessage, hostPort, [{ type, ...payload }]);
+    }
+  };
+  const openExternal = ({ href }) => {
+    if (globalThis.navigator.userActivation?.isActive === true) {
+      postToHost("open-external", { href });
+    }
+  };
+  const sendFollowUpMessage = ({ context, prompt, title }) => {
+    if (globalThis.navigator.userActivation?.isActive === true) {
+      postToHost("follow-up", { context, prompt, title });
+    }
+    return Promise.resolve();
+  };
+  /**
+   * @param {Record<string, unknown> | ((previous: Record<string, unknown> | null) => Record<string, unknown>)} next
+   * @returns {Promise<void>}
+   */
+  const setWidgetState = async (next) => {
+    const nextState = typeof next === "function" ? next(state) : next;
+    if (
+      nextState == null ||
+      typeof nextState !== "object" ||
+      isArray(nextState)
+    ) {
+      throw new TypeError("Widget state must be a JSON object");
+    }
+    const inputState = stringify(
+      nextState,
+      (_key, /** @type {unknown} */ value) => {
+        if (
+          typeof value === "undefined" ||
+          typeof value === "function" ||
+          typeof value === "symbol" ||
+          (typeof value === "number" && !Number.isFinite(value))
+        ) {
+          throw new TypeError("Widget state must be a JSON object");
+        }
+        return value;
+      },
+    );
+    const parsedState = parse(inputState);
+    if (
+      parsedState == null ||
+      typeof parsedState !== "object" ||
+      isArray(parsedState)
+    ) {
+      throw new TypeError("Widget state must be a JSON object");
+    }
+    const storedState = {
+      modelContent: null,
+      privateContent: null,
+      ...parsedState,
+    };
+    const serializedState = stringify(storedState);
+    if (encode(serializedState).length > 16 * 1024) {
+      throw new TypeError(
+        "Widget state must be a JSON object of at most 16 KiB",
+      );
+    }
+    if (
+      hasOwn(storedState, "imageIds") &&
+      (!isArray(storedState.imageIds) ||
+        storedState.imageIds.some(
+          (/** @type {unknown} */ id) => typeof id !== "string",
+        ))
+    ) {
+      throw new TypeError("Widget state imageIds must be an array of strings");
+    }
+    if (storedState.imageIds?.length > 0) {
+      throw Object.assign(
+        new TypeError("Visualization state does not support image attachments"),
+        { code: -32602, data: { code: "images_unsupported" } },
+      );
+    }
+    state = storedState;
+    globalThis.openai.widgetState = state;
+    globalThis.dispatchEvent(
+      new CustomEvent("openai:set_globals", {
+        detail: { globals: { widgetState: state } },
+      }),
+    );
+    if (statePersistence === "none") {
+      throw persistenceError();
+    }
+    const id = ++nextStateRequestId;
+    return new Promise((resolve, reject) => {
+      const timeout = globalThis.setTimeout(() => {
+        pendingStateWrites.delete(id);
+        reject(persistenceError());
+      }, 30_000);
+      pendingStateWrites.set(id, { resolve, reject, timeout, serializedState });
+      postToHost("widget-state-write", { id, state: serializedState });
+    });
+  };
+  const mockElement = document.getElementById("codex-connector-mocks");
+  const connectorGlobals = {};
+  if (mockElement != null) {
+    const values = new Map(Object.entries(parse(mockElement.textContent)));
+    mockElement.remove();
+    connectorGlobals.visualizationData = {
+      updates: Array.from(values, ([name, value]) => ({
+        name,
+        revision: 1,
+        state: "ready",
+        value: { type: "json", value },
+      })),
+    };
+    connectorGlobals.visualization = {
+      /** @param {string} name @param {(value: unknown) => void} callback */
+      onData(name, callback) {
+        if (typeof callback !== "function") {
+          throw new TypeError("onData requires a callback");
+        }
+        try {
+          callback(values.get(name));
+        } catch (error) {
+          // oxlint-disable-next-line no-console -- Keep authored callback failures local.
+          console.error("Live visualization data callback failed", error);
+        }
+        // A static preview delivers the current fixture once per subscription.
+        return () => {};
+      },
+    };
+  }
+  const syncTheme = () => {
+    const theme = mediaQuery.matches ? "dark" : "light";
+    root.dataset.theme = theme;
+    globalThis.openai = {
+      ...globalThis.openai,
+      ...connectorGlobals,
+      openExternal,
+      sendFollowUpMessage,
+      setWidgetState,
+      theme,
+      visualizationStyleVariables: {},
+      visualizationTheme: theme,
+      widgetState: state,
+      statePersistence,
+      stateModelContext: "none",
+    };
+    globalThis.dispatchEvent(
+      new CustomEvent("openai:set_globals", {
+        detail: { globals: globalThis.openai },
+      }),
+    );
+  };
+  const sendHeight = () => {
+    postToHost("height", {
+      height: Math.ceil(
+        Math.max(
+          document.body.scrollHeight,
+          document.body.getBoundingClientRect().height,
+        ),
+      ),
+    });
+  };
+
+  globalThis.addEventListener(
+    "message",
+    (event) => {
+      const data = apply(getMessageData, event, []);
+      const ports = apply(getMessagePorts, event, []);
+      const source = apply(getMessageSource, event, []);
+      if (
+        hostPort != null ||
+        source !== parentWindow ||
+        typeof data !== "object" ||
+        data?.type !== "codex-visualization-initialize" ||
+        !isArray(ports) ||
+        ports.length !== 1
+      ) {
+        return;
+      }
+      apply(stopMessagePropagation, event, []);
+      const nextHostPort = ports[0];
+      try {
+        apply(addHostMessageListener, nextHostPort, [
+          "message",
+          (event) => {
+            const data = apply(getMessageData, event, []);
+            if (typeof data === "object" && data?.type === "measure") {
+              sendHeight();
+            } else if (
+              typeof data === "object" &&
+              data?.type === "widget-state-result"
+            ) {
+              /** @type {unknown} */
+              const id = data.id;
+              if (typeof id !== "number") {
+                return;
+              }
+              const pending = pendingStateWrites.get(id);
+              if (pending != null) {
+                pendingStateWrites.delete(id);
+                globalThis.clearTimeout(pending.timeout);
+                if (data.ok === true) {
+                  pending.resolve();
+                } else {
+                  pending.reject(persistenceError());
+                }
+              }
+            }
+          },
+        ]);
+        apply(startHostPort, nextHostPort, []);
+      } catch {
+        return;
+      }
+      hostPort = nextHostPort;
+      for (const [id, { serializedState }] of pendingStateWrites) {
+        postToHost("widget-state-write", { id, state: serializedState });
+      }
+      sendHeight();
+    },
+    { capture: true },
+  );
+  document.currentScript?.remove();
+  mediaQuery.addEventListener("change", syncTheme);
+  globalThis.addEventListener("click", (event) => {
+    if (event.defaultPrevented) {
+      return;
+    }
+    let element = null;
+    if (event.target instanceof globalThis.Element) {
+      element = event.target;
+    } else if (event.target instanceof globalThis.Node) {
+      element = event.target.parentElement;
+    }
+    const link = element?.closest("a[href]");
+    const href = link?.getAttribute("href");
+    if (href == null) {
+      return;
+    }
+    if (href.startsWith("#")) {
+      let id;
+      try {
+        id = decodeURIComponent(href.slice(1));
+      } catch {
+        return;
+      }
+      const target = id.length === 0 ? root : document.getElementById(id);
+      if (
+        target == null ||
+        globalThis.navigator.userActivation?.isActive !== true
+      ) {
+        return;
+      }
+      event.preventDefault();
+      postToHost("scroll-to", {
+        top: target.getBoundingClientRect().top + globalThis.scrollY,
+      });
+      return;
+    }
+    event.preventDefault();
+    openExternal({ href });
+  });
+  new ResizeObserver(sendHeight).observe(document.body);
+  syncTheme();
+})();
+</script>
+<style>
+@scope (#er-layout-preview) {
+    :scope {
       color-scheme: light;
       font-family: Geist, Inter, system-ui, sans-serif;
-      color: #172e37;
-      background: #edf3f2;
-      --muted: #4f646b;
-      --line: #dce7e5;
-      --teal: #086e5f;
-      --actual: #344b69;
-      --band: #d1ebe3;
+      color: #222222;
+      background: #f5f5f4;
+      --muted: #55575a;
+      --line: #dcdcdc;
+      --grid: #ededed;
+      --forecast: #00558c;
+      --actual: #222222;
+      --band: #e4e5e6;
+      --selection: #f2f2f2;
+      --miss: #bd472a;
+      --miss-bg: #fff5ef;
+      --ink: #222222;
+      --gold: #ffcd00;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; }
-    main { max-width: 1352px; padding: 28px 34px 48px; margin: auto; }
+    [hidden] { display: none !important; }
+    :scope { position: relative; margin: 0; font-variant-numeric: tabular-nums; }
+    main { max-width: 1440px; padding: 20px 30px 42px; margin: auto; }
     .hero {
-      display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 24px;
-      padding: 32px 34px; margin-bottom: 20px; border-radius: 18px; color: #fff;
-      background: radial-gradient(ellipse at top right, #205e5b 0, transparent 68%), #102d37;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px;
+      padding: 15px 22px; border-radius: 12px; background: #000; color: #fff;
     }
     h1, h2, p { margin: 0; }
-    h1 { font-size: clamp(31px, 4.2vw, 53px); letter-spacing: -.055em; line-height: 1.08; font-weight: 660; }
-    h2 { font-size: clamp(21px, 2.4vw, 27px); letter-spacing: -.035em; line-height: 1.22; }
+    h1 { font-size: clamp(23px, 2.35vw, 32px); letter-spacing: -.035em; line-height: 1.08; font-weight: 710; }
+    h2 { font-size: clamp(21px, 2.2vw, 27px); letter-spacing: -.035em; line-height: 1.18; }
     h3 { margin: 0; font-size: 16px; letter-spacing: -.015em; }
     p, .meta { color: var(--muted); font-size: 14px; line-height: 1.55; }
-    .hero p { margin-top: 9px; color: #c2d8d8; }
-    .hero .purpose { max-width: 63ch; margin-top: 13px; color: #f0f8f7; font-size: 16px; }
-    .hero-period { padding-left: 17px; border-left: 1px solid #68908e; }
+    .hero .source { margin-top: 4px; color: #dbdbdb; font-size: 12px; }
+    .hero-meta { display: flex; flex-wrap: wrap; gap: 6px 22px; align-items: center; font-size: 13px; }
     .hero-period span, .hero-period strong { display: block; }
-    .hero-period span { color: #c2d8d8; font-size: 12px; margin-bottom: 4px; }
-    .hero-period strong { font-size: 14px; font-weight: 600; }
-    .panel { background: #fff; border: 1px solid var(--line); border-radius: 17px; padding: 23px 26px; box-shadow: 0 3px 10px #15312e08; }
-    .forecast-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(236px, 27%); gap: 18px; margin-bottom: 18px; }
+    .hero-period span { margin-top: 3px; color: #dbdbdb; font-size: 12px; }
+    .historical-tag { padding: 5px 9px; border-radius: 5px; background: var(--gold); color: #000; font-size: 12px; font-weight: 680; }
+    [data-view="planning"] [data-replay-only], [data-view="replay"] [data-planning-only] { display: none !important; }
+    .mode-bar { margin: 6px 0 16px; border-bottom: 1px solid #d3d3d3; }
+    .mode-toggle { display: flex; flex-wrap: wrap; gap: 20px; }
+    .mode-toggle button { min-height: 42px; padding: 6px 2px 4px; border: 0; border-bottom: 2px solid transparent; color: #55575a; background: transparent; font: inherit; font-size: 14px; font-weight: 650; cursor: pointer; }
+    .mode-toggle button[aria-pressed="true"] { border-bottom-color: var(--ink); color: var(--ink); }
+    .mode-toggle button:hover { color: var(--ink); }
+    [id="replay"], [id="shift-inspector"], [id="staffing"], [id="model-evidence"] { scroll-margin-top: 14px; }
+    .panel { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 20px 22px; }
+    .forecast-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-bottom: 16px; align-items: start; }
     .forecast, .staffing { min-width: 0; }
     .filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 12px; }
     .section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 15px 20px; }
-    .section-head .filters { flex: 0 1 340px; }
-    label { display: grid; gap: 6px; min-width: 0; color: #40565c; font-size: 12px; font-weight: 640; }
-    select { width: 100%; min-height: 39px; background: #f7faf9; padding: 7px 9px; border: 1px solid #c7d9d5; border-radius: 8px; color: #192f36; font: inherit; font-size: 13px; }
-    :is(select, button, summary, canvas):focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
-    .legend { display: flex; flex-wrap: wrap; gap: 8px 17px; margin: 17px 0 5px; font-size: 12px; color: #41565e; }
-    .legend span::before { content: ''; display: inline-block; width: 17px; margin-right: 6px; vertical-align: middle; border-top: 2px solid var(--teal); }
+    .section-head .filters { flex: 0 1 365px; }
+    .forecast .filters { grid-template-columns: minmax(92px, 1fr) minmax(0, 1.65fr); }
+    .week-filter select { border-color: #929292; background: #f2f2f2; font-weight: 680; }
+    .method-filter { color: var(--muted); }
+    label { display: grid; gap: 6px; min-width: 0; color: #414141; font-size: 12px; font-weight: 640; }
+    select { width: 100%; min-height: 41px; background: #ffffff; padding: 6px 9px; border: 1px solid #929292; border-radius: 6px; color: #222222; font: inherit; font-size: 13px; }
+    :is(select, button, summary, a, canvas, [tabindex]):focus-visible { outline: 2px solid var(--forecast); outline-offset: 3px; border-radius: 4px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 5px 16px; margin: 14px 0 4px; font-size: 12px; color: #484848; }
+    .legend span::before { content: ''; display: inline-block; width: 17px; margin-right: 6px; vertical-align: middle; border-top: 2px solid var(--forecast); }
     .legend .band::before { height: 9px; border: 0; background: var(--band); border-radius: 2px; }
-    .legend .observed::before { border-top: 2px dashed var(--actual); }
-    .chart-help { margin-top: 5px; font-size: 13px; }
+    .legend .observed::before { border-top: 2px solid var(--actual); }
+    [data-view="replay"] .legend .forecast-line::before { border-top-style: dashed; }
+    .legend .miss::before { width: 0; border: solid transparent; border-width: 0 5px 8px; border-bottom-color: var(--miss); vertical-align: baseline; }
+    .issue-date { margin-top: 2px; font-size: 12px; }
     .chart-wrap { position: relative; }
-    canvas { width: 100%; height: 296px; display: block; }
-    .chart-guide { position: absolute; top: 16px; bottom: 29px; border-left: 1px dashed #7e9597; pointer-events: none; }
-    .tooltip { position: absolute; padding: 8px 10px; background: #142d3a; color: white; border-radius: 6px; font-size: 12px; line-height: 1.45; white-space: pre-line; pointer-events: none; }
+    canvas { width: 100%; height: clamp(240px,25vw,334px); display: block; cursor: crosshair; touch-action: pan-y; }
+    .chart-guide { position: absolute; top: 27px; bottom: 30px; border-left: 1px dashed #7f7f7f; pointer-events: none; }
+    .tooltip { position: absolute; padding: 8px 10px; background: #222222; color: white; border-radius: 6px; font-size: 12px; line-height: 1.45; white-space: pre-line; pointer-events: none; }
+    .metric-number {
+      min-width: 28px; min-height: 28px; padding: 0 2px; border: 0; background: none;
+      color: inherit; font: inherit; cursor: pointer; text-align: left;
+      text-decoration: underline dotted #63666a 1px; text-underline-offset: 4px;
+    }
+    .metric-number:hover, .metric-number:focus-visible { color: var(--forecast); }
+    .help-trigger {
+      display: inline-grid; place-items: center; flex: 0 0 26px; width: 26px; height: 26px;
+      padding: 0; border: 0; background: transparent; color: var(--forecast); font: inherit; cursor: pointer;
+    }
+    .help-trigger span { display: grid; place-items: center; width: 16px; height: 16px; border: 1px solid currentColor; border-radius: 50%; font-size: 11px; font-weight: 700; }
+    .help-trigger:hover span { background: #eaf1f6; }
+    .metric-tip {
+      position: absolute; z-index: 2; width: max-content; max-width: min(260px, calc(100vw - 24px));
+      padding: 9px 11px; border-radius: 6px; background: var(--ink); color: white;
+      font-size: 13px; line-height: 1.45; box-shadow: 0 4px 12px #00000026;
+    }
+    .shift-inspector h2 { font-size: 22px; }
+    .shift-inspector label { margin-top: 10px; }
+    .selected-time { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    .shift-values { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.2fr); gap: 4px 13px; margin: 14px 0 0; }
+    .shift-values dt { color: var(--muted); font-size: 12px; font-weight: 600; }
+    .shift-values dd { margin: 2px 0 0; color: var(--ink); font-size: clamp(22px, 2.1vw, 30px); font-weight: 720; letter-spacing: -.035em; }
+    #shift-forecast { color: var(--forecast); }
+    .shift-values .actual-metric { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+    .actual-metric dt { font-size: 14px; font-weight: 600; color: var(--ink); }
+    .actual-metric dd { margin: 0; font-size: 34px; line-height: 1.1; }
+    #shift-interval { white-space: nowrap; }
+    .shift-status { margin-top: 13px; padding: 9px 10px; border-left: 2px solid var(--forecast); background: #f4f4f4; color: #363636; font-size: 13px; font-weight: 620; }
+    .shift-status[data-outcome="above"] { border-color: var(--miss); color: var(--miss); background: var(--miss-bg); }
+    .shift-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 13px; }
+    .shift-actions button { min-height: 39px; border-radius: 7px; padding: 7px 10px; border: 1px solid #929292; background: white; color: #00558c; font: inherit; font-size: 13px; font-weight: 640; cursor: pointer; }
+    .shift-actions a { color: #00558c; font-size: 13px; line-height: 1.4; text-underline-offset: 3px; }
+    .shift-actions button:hover { background: #f4f4f4; }
+    .view-context { margin-top: 3px; font-size: 13px; }
+    .chart-staffing-summary { margin-top: 3px; padding: 8px 10px; border-radius: 5px; background: var(--selection); color: var(--ink); font-size: 13px; }
+    .replay-action { margin: 3px 0 12px; }
+    .replay-action button:not(:disabled) { background: var(--forecast); border-color: var(--forecast); color: white; }
+    .replay-action button:disabled { opacity: .55; cursor: default; }
+    .weekly-peak { margin-top: 14px; }
+    .weekly-peak button {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center;
+      width: 100%; gap: 12px; padding: 9px 13px; border: 1px solid #d7d7d7; border-radius: 8px;
+      color: #414141; background: var(--selection); font: inherit; text-align: left; cursor: pointer;
+    }
+    .weekly-peak button:hover { background: #ededed; border-color: #777777; }
+    .peak-caption { display: block; margin-bottom: 3px; font-size: 12px; font-weight: 650; }
+    .peak-time { color: var(--ink); font-size: 16px; font-weight: 680; }
+    .peak-value { display: grid; gap: 2px; text-align: right; font-size: 12px; }
+    #peak-forecast { color: var(--forecast); font-size: 30px; font-weight: 720; line-height: 1; letter-spacing: -.045em; }
+    .peak-arrow { width: 8px; height: 8px; border: solid var(--forecast); border-width: 0 2px 2px 0; transform: rotate(-45deg); margin-right: 4px; }
     .forecast-aside { display: grid; gap: 14px; align-content: start; }
-    .stats { margin: 5px 0 0; }
-    .stats > div { padding: 13px 0 11px; border-bottom: 1px solid var(--line); }
-    .stats > div:last-child { padding-bottom: 0; border: 0; }
+    .stats { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; border-top: 1px solid var(--line); margin: 4px 0 0; padding-top: 13px; }
+    .stats > div { padding-inline-start: 11px; border-inline-start: 1px solid var(--line); }
+    .stats > div:first-child { padding-inline-start: 0; border: 0; }
     .stats dt { color: var(--muted); font-size: 12px; }
     .stats dd { margin: 3px 0 0; font-size: 25px; font-weight: 650; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
-    .risk { background: #fff7e8; border-color: #ecdbb6; }
-    .risk h3 { color: #604414; }
-    .risk-value { color: #704712; margin: 6px 0 4px; font-size: 29px; font-weight: 660; letter-spacing: -.04em; line-height: 1; }
-    .risk .meta { color: #654f2d; font-size: 13px; }
-    .example { margin-top: 16px; padding: 12px 14px; background: #eff7f5; border-radius: 9px; }
+    .risk { margin-top: 12px; background: #fafafa; border-color: #dcdcdc; }
+    .risk h3 { color: #323232; }
+    .risk-value { color: #222222; margin: 7px 0 5px; font-size: 30px; font-weight: 660; letter-spacing: -.04em; line-height: 1; }
+    .risk .meta { color: #55575a; font-size: 13px; }
+    .example { margin-top: 15px; padding-top: 14px; border-top: 1px solid var(--line); }
     .example p { margin-top: 4px; }
-    .scenarios { margin-top: 12px; }
-    .scope-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-top: 18px; }
-    .scope { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 3px; border-radius: 9px; background: #edf4f2; }
-    .scope button { min-height: 35px; border: 0; border-radius: 7px; padding: 5px 11px; color: #40565c; background: transparent; font: inherit; font-size: 12px; cursor: pointer; }
-    .scope button[aria-pressed="true"] { background: #173b43; color: white; }
+    .input-heading { display: flex; align-items: center; gap: 3px; color: #414141; font-size: 12px; font-weight: 650; }
+    .capacity-input { margin: 11px 0 0; padding: 0; border: 0; min-inline-size: 0; }
+    .capacity-input legend { padding: 0; }
+    .example .capacity-context { margin: 0 0 7px; font-size: 12px; }
+    .capacity-options { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 1px solid #929292; border-radius: 6px; }
+    .capacity-options label { position: relative; display: block; margin: 0; cursor: pointer; text-align: center; }
+    .capacity-options label + label { border-left: 1px solid #d0d0d0; }
+    .capacity-options label > span { display: grid; place-items: center; min-height: 40px; padding: 5px 4px; font-size: 13px; }
+    .capacity-options label:first-child > span { border-radius: 5px 0 0 5px; }
+    .capacity-options label:last-child > span { border-radius: 0 5px 5px 0; }
+    .capacity-options label:hover > span { background: #f0f5f8; }
+    .capacity-options input:checked + span { background: #e9f1f7; color: var(--forecast); box-shadow: inset 0 -2px 0 var(--forecast); font-weight: 750; }
+    .capacity-options input:focus-visible + span { outline: 2px solid var(--forecast); outline-offset: -3px; }
+    .plan-comparison { display: grid; gap: 10px; margin: 10px 0 11px; }
+    .shift-plan { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: baseline; column-gap: 8px; }
+    .shift-plan h4 { margin: 0; color: var(--ink); font-size: 13px; font-weight: 660; }
+    .shift-plan .roster { display: flex; align-items: baseline; gap: 3px; margin: 0; }
+    .roster .metric-number { color: var(--ink); font-size: 23px; font-weight: 700; line-height: 1; text-align: right; }
+    .plan-bar { grid-column: 1 / -1; height: 7px; background: #ebebeb; border-radius: 3px; overflow: hidden; }
+    .plan-bar span { display: block; height: 100%; background: #63666a; border-radius: inherit; }
+    #upper-bar { background: var(--forecast); }
+    .shift-plan p { font-size: 12px; }
+    .staffing-difference { padding: 7px 9px; border-radius: 5px; background: var(--selection); color: #333333; font-size: 13px; font-weight: 650; }
+    .example .shift-staffing-coverage { margin: 7px 0 0; font-size: 13px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .evidence { margin-top: 20px; display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: start; gap: 20px 32px; }
+    .evidence p { margin-top: 7px; }
+    .evidence table { min-width: 240px; }
+    .evidence .best { background: #f0f0f0; font-weight: 660; }
+    .evidence a { color: #00558c; text-underline-offset: 3px; }
+    .scenarios { margin-top: 14px; }
+    .staffing-controls { display: grid; grid-template-columns: auto minmax(150px, 1fr) minmax(150px, 1fr); align-items: end; gap: 12px 16px; margin: 16px 0 7px; }
+    .period-label { margin-bottom: 5px; color: #414141; font-size: 12px; font-weight: 640; }
+    .penalty-note { font-size: 13px; }
+    .scope { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 3px; border-radius: 9px; background: #f2f2f2; }
+    .scope button { min-height: 35px; border: 0; border-radius: 7px; padding: 5px 11px; color: #414141; background: transparent; font: inherit; font-size: 12px; cursor: pointer; }
+    .scope button[aria-pressed="true"] { background: #222222; color: white; }
     .table-wrap { overflow-x: auto; }
+    tbody th { font-weight: 550; }
     .import { max-width: 620px; }
     .import h2 { margin-bottom: 8px; }
     .import input { margin-top: 8px; font: inherit; }
     .import-status { margin-top: 8px; }
     table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
-    caption { text-align: left; padding-bottom: 8px; font-weight: 650; color: #334d58; }
+    caption { text-align: left; padding-bottom: 8px; font-weight: 650; color: #414141; }
     th, td { text-align: right; padding: 10px 11px; border-bottom: 1px solid var(--line); }
     th:first-child, td:first-child { text-align: left; }
-    thead th { background: #eff5f4; font-size: 12px; font-weight: 650; color: #294552; }
-    .scenarios table { min-width: 660px; }
-    .scenarios tbody tr:first-child { background: #e8f5ef; font-weight: 650; }
+    thead th { background: #f2f2f2; font-size: 12px; font-weight: 650; color: #363636; }
+    .score-summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin: 15px 0 0; padding: 9px 12px; border: 1px solid var(--line); border-radius: 7px; color: var(--ink); }
+    .score-label { background: var(--gold); color: #000; border-radius: 4px; padding: 2px 6px; font-size: 12px; font-weight: 690; }
+    .score-winner { font-size: 14px; font-weight: 650; }
+    .scenarios table { table-layout: fixed; }
+    .scenarios th:first-child { width: 32%; }
+    .scenarios tr[data-lowest] { background: #f1f1f1; font-weight: 670; }
+    .table-term {
+      min-height: 24px; max-width: 100%; padding: 0; border: 0; background: none;
+      color: inherit; font: inherit; text-align: inherit; overflow-wrap: inherit; cursor: help;
+      text-decoration: underline dotted #63666a 1px; text-underline-offset: 3px;
+    }
+    .table-term:hover, .table-term:focus-visible { color: var(--forecast); }
+    .scenario-policy { display: block; margin-top: 2px; color: var(--muted); font-size: .9em; }
+    .score-formula { display: block; margin-top: 5px; color: var(--ink); font-size: 13px; overflow-wrap: anywhere; }
+    [data-view="replay"] #shift-data table { min-width: 550px; }
+    #shift-data :is(th, td) { padding: 8px 6px; }
     .method { margin-top: 12px; }
-    summary { cursor: pointer; color: #285466; font-size: 13px; }
+    .shift-table { padding-top: 10px; border-top: 1px solid var(--line); }
+    summary { width: fit-content; cursor: pointer; color: #00558c; font-size: 13px; }
     @media (max-width: 900px) {
       .forecast-layout { grid-template-columns: minmax(0, 1fr); }
-      .forecast-aside { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .forecast-aside { grid-template-columns: minmax(0, 1fr); }
     }
     @media (max-width: 680px) {
-      main { padding: 16px 13px 28px; }
-      .hero { padding: 23px 18px; margin-bottom: 13px; gap: 17px; }
-      .panel { padding: 16px; border-radius: 13px; }
+      main { padding: 12px 12px 28px; }
+      .hero { padding: 13px 14px; gap: 9px; }
+      .panel { padding: 15px; }
       .section-head .filters { flex-basis: 100%; }
       .forecast-layout { gap: 12px; margin-bottom: 12px; }
       .forecast-aside { gap: 12px; }
-      canvas { height: 245px; }
+      canvas { height: 236px; }
+      .evidence { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+      .staffing-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .staffing-period { grid-column: 1 / -1; }
+      .scenarios :is(th, td) { padding: 8px 4px; font-size: 11px; overflow-wrap: anywhere; }
+      #scenarios th:first-child { width: 31%; }
+      #scenarios th:nth-child(2) { width: 20%; }
+      #scenarios th:nth-child(3) { width: 19%; }
+      #scenarios th:nth-child(4) { width: 15%; }
     }
-    @media (max-width: 430px) {
+    @media (max-width: 480px) {
       .forecast-aside { grid-template-columns: minmax(0, 1fr); }
-      .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
-      .stats > div { border-bottom: 0; padding-bottom: 0; }
+      .forecast .filters { grid-template-columns: 88px minmax(0, 1fr); }
+      .stats { gap: 7px; }
+      .stats > div { padding-inline-start: 7px; }
       .stats dd { font-size: 20px; }
+      .mode-toggle button { font-size: 13px; }
+      select, .mode-toggle button, .shift-actions button, .scope button, .capacity-options label > span { min-height: 44px; }
+      .weekly-peak button { gap: 9px; padding: 9px 10px; }
+      .peak-time { font-size: 14px; }
+      #peak-forecast { font-size: 27px; }
     }
-  </style>
-</head>
-<body>
+    @media (max-width: 360px) {
+      .filters, .forecast .filters { grid-template-columns: minmax(0, 1fr); }
+      .scenarios table { min-width: 288px; }
+    }
+  
+    canvas { height: clamp(260px, 27vw, 342px); }
+    .section-head .filters { flex: 0 1 min(48%, 440px); }
+    @media (max-width: 680px) {
+      canvas { height: 245px; }
+      .section-head .filters { flex-basis: 100%; }
+    }
+}
+</style>
+<div id="er-layout-preview">
 <main>
   <header class="hero">
     <div>
       <h1>ER Demand Forecaster</h1>
-      <p>University of Iowa Hospitals and Clinics</p>
-      <p class="purpose">Replay a past week to see how many patients the ER expected, what actually happened, and how different staffing plans would have handled the arrivals.</p>
+      <p class="source">University of Iowa Hospitals and Clinics <span id="validation-period"></span></p>
     </div>
-    <div class="hero-period" id="hero-period" hidden>
-      <span>Historical weeks available</span>
-      <strong id="validation-period"></strong>
+    <div class="hero-meta">
+      <div class="hero-period" id="hero-period" hidden>
+        <strong id="header-week"></strong>
+        <span id="issue-date"></span>
+      </div>
+      <span class="historical-tag">Historical simulation</span>
     </div>
   </header>
   <section id="local-import" class="panel import" aria-labelledby="import-heading" hidden>
@@ -124,97 +2095,251 @@
     <label>Dashboard file <input id="local-file" type="file" accept=".html,text/html"></label>
     <p id="import-status" class="import-status" role="status"></p>
   </section>
-  <div id="dashboard-content" hidden>
+  <div id="dashboard-content" data-view="planning" hidden>
+  <div class="mode-bar">
+    <div class="mode-toggle" role="group" aria-label="Dashboard view">
+      <button type="button" data-dashboard-view="planning" aria-pressed="true">Forecast &amp; staffing</button>
+      <button type="button" data-dashboard-view="replay" aria-pressed="false">Historical replay</button>
+    </div>
+  </div>
   <div class="forecast-layout">
-    <section class="panel forecast" aria-labelledby="forecast-heading">
+    <section id="replay" class="panel forecast" aria-labelledby="forecast-heading">
       <div class="section-head">
-        <div><h2 id="forecast-heading">What happened that week?</h2><p id="forecast-period"></p></div>
+        <div>
+          <h2 id="forecast-heading"><span data-planning-only>Seven-day arrival forecast</span><span data-replay-only>Forecast vs. actual arrivals</span></h2>
+          <p id="forecast-period"></p>
+          <p class="view-context" id="planning-context" data-planning-only></p>
+          <p class="view-context" data-replay-only>Compare the same forecast with actual arrivals.</p>
+        </div>
         <div class="filters">
-          <label>Week to replay <select id="week"></select></label>
-          <label>Forecast method <select id="model"></select></label>
+          <label class="week-filter"><span data-planning-only>Forecast week</span><span data-replay-only>Week to replay</span><select id="week"></select></label>
+          <label class="method-filter">Forecast method <select id="model"></select></label>
         </div>
       </div>
-      <div class="legend" aria-hidden="true">
-        <span>Expected arrivals</span><span class="band">Likely range (80% interval)</span><span class="observed">Actual arrivals</span>
+      <div class="weekly-peak" data-planning-only>
+        <button type="button" id="peak-shift" aria-controls="shift-inspector">
+          <span><span class="peak-caption">Busiest expected shift</span><strong class="peak-time" id="peak-time"></strong></span>
+          <span class="peak-value"><strong id="peak-forecast"></strong><span>expected arrivals</span></span>
+          <span class="peak-arrow" aria-hidden="true"></span>
+        </button>
       </div>
-      <p class="chart-help">Each point is one eight-hour shift. When the dashed line rises above the shaded area, more patients arrived than the model’s high estimate.</p>
+      <div class="legend">
+        <span class="forecast-line">Forecast</span><span class="band">80% forecast range</span><span class="observed" data-replay-only>Actual arrivals</span><span class="miss" data-replay-only>Above upper estimate</span>
+      </div>
       <div class="chart-wrap">
-        <canvas id="chart" role="img" aria-label="Historical arrivals per shift, forecast and prediction interval. The shift data table follows."></canvas>
+        <canvas id="chart" tabindex="0" role="slider" aria-valuemin="1" aria-valuemax="21" aria-valuenow="1" aria-describedby="chart-help" aria-label="Inspect shifts on the forecast chart"></canvas>
         <span id="chart-guide" class="chart-guide" aria-hidden="true" hidden></span>
-        <output id="tooltip" class="tooltip" hidden></output>
+        <output id="tooltip" class="tooltip" aria-hidden="true" hidden></output>
       </div>
-      <details class="method"><summary>View shift data</summary><div id="shift-data" class="table-wrap"></div></details>
+      <p class="sr-only" id="chart-help">Select a shift on the chart or use the arrow keys while the chart is focused.</p>
+      <p class="chart-staffing-summary" id="chart-staffing-summary" data-planning-only></p>
+      <div class="shift-actions replay-action" data-replay-only>
+        <button type="button" id="next-miss" aria-controls="shift-inspector" disabled>Find an above-range shift</button>
+      </div>
+      <dl class="stats" aria-label="Selected week summary" data-replay-only>
+        <div><dt>Total arrivals</dt><dd id="observed-total"></dd></div>
+        <div><dt id="coverage-label">Within range</dt><dd><button class="metric-number" id="coverage" type="button" aria-labelledby="coverage-label coverage" aria-describedby="coverage-help"></button><span hidden id="coverage-help"></span></dd></div>
+        <div><dt id="error-label">Avg. error</dt><dd><button class="metric-number" id="weekly-mae" type="button" aria-labelledby="error-label weekly-mae" aria-describedby="error-help"></button><span hidden id="error-help">The average absolute difference between forecast and actual arrivals, in arrivals per eight-hour shift.</span></dd></div>
+      </dl>
+      <details class="method shift-table"><summary>View shift data as a table</summary><div id="shift-data"></div></details>
     </section>
     <aside class="forecast-aside" aria-label="Forecast diagnostics">
-      <section class="panel" aria-labelledby="summary-heading">
-        <h3 id="summary-heading">Selected week</h3>
-        <dl class="stats">
-          <div><dt>Patients who arrived</dt><dd id="observed-total"></dd></div>
-          <div><dt>Shifts where arrivals were in range</dt><dd id="coverage"></dd></div>
-          <div><dt>Average forecast miss, in arrivals per shift</dt><dd id="weekly-mae"></dd></div>
+      <section id="shift-inspector" class="panel shift-inspector" aria-labelledby="shift-heading">
+        <h2 id="shift-heading">Selected shift</h2>
+        <p id="selected-time" class="selected-time"></p>
+        <label>Shift to inspect <select id="shift"></select></label>
+        <dl class="shift-values">
+          <div class="actual-metric" data-replay-only><dt>Actual arrivals</dt><dd id="shift-actual"></dd></div>
+          <div><dt>Expected arrivals</dt><dd id="shift-forecast"></dd></div>
+          <div><dt id="range-label">80% range</dt><dd><button class="metric-number" id="shift-interval" type="button" aria-labelledby="range-label shift-interval" aria-describedby="range-help"></button><span hidden id="range-help">The lower and upper forecast estimates for this shift. The range aims to include actual arrivals in about 8 out of 10 shifts.</span></dd></div>
         </dl>
+        <p class="sr-only" id="shift-announcement" role="status" aria-atomic="true"></p>
+        <p id="shift-status" class="shift-status" role="status" data-replay-only></p>
+        <div class="shift-actions" data-replay-only>
+          <a href="#staffing">Compare historical staffing plans</a>
+        </div>
+        <div class="example">
+          <h3 id="example-heading">Simulated physician staffing</h3>
+          <fieldset class="capacity-input" id="capacity" aria-labelledby="capacity-label" aria-describedby="capacity-context">
+            <legend><span class="input-heading">
+              <span id="capacity-label">Assumed arrivals per physician</span>
+              <button class="help-trigger" type="button" aria-label="Why the simulation uses these capacity values" aria-describedby="capacity-help"><span aria-hidden="true">?</span></button>
+            </span></legend>
+            <p class="capacity-context" id="capacity-context">Illustrative capacity per 8-hour shift</p>
+            <div class="capacity-options" id="capacity-options"></div>
+          </fieldset>
+          <span hidden id="capacity-help"></span>
+          <div class="plan-comparison">
+            <div class="shift-plan">
+              <h4 id="point-label">Expected arrivals</h4>
+              <p class="roster"><button class="metric-number" id="point-physicians" type="button" aria-labelledby="point-label point-physicians point-unit" aria-describedby="point-capacity"></button> <span id="point-unit"></span></p>
+              <span class="plan-bar" aria-hidden="true"><span id="point-bar"></span></span>
+              <span id="point-capacity" hidden></span>
+            </div>
+            <div class="shift-plan">
+              <h4 id="upper-label">Upper estimate</h4>
+              <p class="roster"><button class="metric-number" id="upper-physicians" type="button" aria-labelledby="upper-label upper-physicians upper-unit" aria-describedby="upper-capacity"></button> <span id="upper-unit"></span></p>
+              <span class="plan-bar" aria-hidden="true"><span id="upper-bar"></span></span>
+              <span id="upper-capacity" hidden></span>
+            </div>
+          </div>
+          <p class="staffing-difference" id="staffing-difference" role="status" aria-atomic="true"></p>
+          <p class="shift-staffing-coverage" id="shift-staffing-coverage" data-replay-only></p>
+        </div>
       </section>
+    </aside>
+  </div>
+  <section id="staffing" class="panel staffing" aria-labelledby="staffing-heading" data-replay-only>
+    <h2 id="staffing-heading">Compare historical staffing plans</h2>
+    <div class="staffing-controls">
+      <div class="staffing-period">
+        <p class="period-label" id="period-label">Comparison period</p>
+        <div class="scope" role="group" aria-labelledby="period-label">
+          <button type="button" data-scope="week" aria-pressed="true">Selected week</button>
+          <button type="button" data-scope="overall" aria-pressed="false">All historical weeks</button>
+        </div>
+      </div>
+      <div>
+        <div class="input-heading">
+          <label for="replay-capacity">Assumed arrivals per physician</label>
+          <button class="help-trigger" type="button" aria-label="Why the simulation uses these capacity values" aria-describedby="capacity-help"><span aria-hidden="true">?</span></button>
+        </div>
+        <select id="replay-capacity" aria-describedby="capacity-help"></select>
+      </div>
+      <div>
+        <div class="input-heading">
+          <label for="ratio">Weight for arrivals above capacity</label>
+          <button class="help-trigger" type="button" aria-label="How the weight affects the score" aria-describedby="penalty-explanation"><span aria-hidden="true">?</span></button>
+        </div>
+        <select id="ratio" aria-describedby="penalty-explanation"></select>
+      </div>
+    </div>
+    <p class="penalty-note">This weight can change which plan scores lowest. The same plans and simulated outcomes are compared.</p>
+    <span hidden id="penalty-explanation"></span>
+    <div class="score-summary" id="score-summary" role="status" aria-atomic="true" hidden>
+      <span class="score-label" id="score-label"></span>
+      <span class="score-winner" id="score-winner"></span>
+    </div>
+    <div class="scenarios" id="scenarios"></div>
+    <div hidden>
+      <span id="staffing-plan-help">Each row combines a forecast method with a staffing rule. The rule sets simulated staffing from either expected arrivals or the upper end of the forecast range.</span>
+      <span id="physician-shifts-help">One physician working one eight-hour shift counts as one physician-shift. Five physicians on one shift and six on the next add up to 11 physician-shifts.</span>
+      <span id="above-capacity-help">For each shift, count observed arrivals beyond the plan’s simulated capacity. This column adds those arrivals across the selected period. Lower values mean fewer arrivals exceeded capacity.</span>
+      <span id="unused-slots-help">Add up the spare arrival slots on shifts where simulated capacity exceeded actual arrivals. A plan can have spare slots on some shifts and arrivals above capacity on others.</span>
+      <span id="staffing-score-help"></span>
+      <span id="weekday_shift_mean-help">This method forecasts arrivals using the historical average for the same weekday and eight-hour shift.</span>
+      <span id="boosting_7_leaves-help">This method combines a series of decision trees to forecast arrivals for each shift.</span>
+      <span id="point-policy-help">This rule assigns enough simulated physicians to cover the expected arrivals, rounded up to a whole physician count.</span>
+      <span id="upper-policy-help">This rule assigns enough simulated physicians to cover the high end of the 80% forecast range, rounded up to a whole physician count.</span>
+      <span id="shifts-over-capacity-help">Counts the eight-hour shifts where actual arrivals exceeded the plan’s simulated capacity. Each shift counts once.</span>
+      <span id="extra-physician-shifts-help">Counts whole physician-shifts assigned beyond what the observed arrivals would have required under the same capacity assumption.</span>
+    </div>
+    <details class="method">
+      <summary>How scoring works</summary>
+      <p class="method">Apply the selected weight to arrivals above capacity, add unused arrival slots, then divide by assumed arrivals per physician per shift. The result is a comparison score in points.</p>
+      <p><strong class="score-formula" id="score-formula"></strong></p>
+      <p class="method">A physician-shift is one physician working one eight-hour shift. Unused slots add up across shifts with spare capacity.</p>
+    </details>
+    <details class="method">
+      <summary>More staffing metrics</summary>
+      <div class="scenarios" id="staffing-details"></div>
+    </details>
+    <p class="method">The simulation uses assumed capacity. It does not model acuity, wait times, or care outcomes.</p>
+  </section>
+  <section id="model-evidence" class="panel evidence" aria-labelledby="evidence-heading" data-replay-only>
+    <div>
+      <h2 id="evidence-heading">Model selection and final evaluation</h2>
+      <p>Validation selected seven-leaf gradient boosting. Its validation advantage did not carry over to the final holdout. The proposal’s fallback rule retained the weekday-and-shift benchmark for this historical replay.</p>
+      <p><a href="https://github.com/catarinaleandro/er-demand-forecaster/blob/main/evidence/week_14/README.md#final-holdout-and-robustness" rel="noopener noreferrer">See final holdout and robustness results</a></p>
       <section class="panel risk" id="peak-note" aria-labelledby="peak-heading" hidden>
-        <h3 id="peak-heading">When the ER got busy</h3>
+        <h3 id="peak-heading">High-demand shifts in the replay</h3>
         <p class="risk-value" id="peak-rate"></p>
         <p class="meta" id="peak-detail"></p>
       </section>
-      <details class="panel">
-        <summary>Why the weekday-and-shift average is the default</summary>
-        <p class="method">On a separate final test of 525 shifts, it missed by 6.41 arrivals per shift on average, compared with 6.52 for gradient boosting. <a href="https://github.com/catarinaleandro/er-demand-forecaster/blob/final-holdout/evidence/week_14/README.md#final-holdout-and-robustness" rel="noopener noreferrer">See final test results</a>.</p>
-      </details>
-    </aside>
-  </div>
-  <section class="panel staffing" aria-labelledby="staffing-heading">
-    <div class="section-head">
-      <div><h2 id="staffing-heading">How many physicians would the forecast suggest?</h2><p>Try staffing for the expected arrivals or for the high estimate.</p></div>
-      <div class="filters">
-        <label>Assumed arrivals one physician can handle per shift <select id="capacity"></select></label>
-        <label>How much more costly is a shortage? <select id="ratio"></select></label>
-      </div>
     </div>
-    <div class="example">
-      <h3 id="example-heading"></h3>
-      <p id="staffing-example"></p>
+    <div class="table-wrap">
+      <table>
+        <caption>Model selection · 39 validation weeks · MAE in arrivals per shift</caption>
+        <thead><tr><th scope="col">Model</th><th scope="col">Validation MAE</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Weekday-and-shift benchmark</th><td>6.275</td></tr>
+          <tr><th scope="row">Seven-leaf gradient boosting · selected</th><td class="best">6.136</td></tr>
+        </tbody>
+      </table>
+      <h3>Final holdout result</h3>
+      <p><strong>6.517 arrivals per shift MAE</strong> for the validation-selected model, seven-leaf gradient boosting, over 525 shifts (25 weeks).</p>
+      <p>The replay shows a 27-week subset of validation.</p>
     </div>
-    <div class="scope-bar">
-      <div class="scope" role="group" aria-label="Staffing comparison period">
-        <button type="button" data-scope="week" aria-pressed="true">This week</button>
-        <button type="button" data-scope="overall" aria-pressed="false">All historical weeks</button>
-      </div>
-      <span class="meta" id="assumptions"></span>
-    </div>
-    <div class="scenarios" id="scenarios" aria-live="polite"></div>
-    <details class="method">
-      <summary>How to read the staffing table</summary>
-      <p class="method">A physician-shift is one physician working one eight-hour shift. A shift is over capacity when actual arrivals exceed what the scheduled physicians could handle under your assumption. The comparison score combines arrivals above capacity and unused capacity. A lower score means a better trade-off under your settings.</p>
-    </details>
-    <p class="method">This is a historical simulation. It uses assumed physician capacity and measures arrivals, so the results are for exploring trade-offs.</p>
   </section>
   </div>
 </main>
+<div id="metric-tip" class="metric-tip" aria-hidden="true" hidden></div>
 <script id="dashboard-data" type="application/json">__DASHBOARD_DATA__</script>
 <script>
-  let data = JSON.parse(document.querySelector('#dashboard-data').textContent);
+(() => {
+  const root = document.getElementById('er-layout-preview');
+  const byId = id => root.querySelector('#' + CSS.escape(id));
+  const payload = root.querySelector('#dashboard-data').textContent.trim();
+  let data = null;
   const labels = {weekday_shift_mean: 'Weekday-and-shift average', boosting_7_leaves: 'Gradient boosting'};
-  const controls = Object.fromEntries(['week', 'model', 'capacity', 'ratio'].map(id => [id, document.getElementById(id)]));
-  const canvas = document.querySelector('#chart');
-  const tooltip = document.querySelector('#tooltip');
-  const guide = document.querySelector('#chart-guide');
-  const scopeButtons = document.querySelectorAll('[data-scope]');
+  const controls = Object.fromEntries(['week', 'model', 'shift', 'ratio'].map(id => [id, byId(id)]));
+  controls.capacity = root.querySelector('#replay-capacity');
+  const capacityInput = root.querySelector('#capacity');
+  const canvas = root.querySelector('#chart');
+  const tooltip = root.querySelector('#tooltip');
+  const guide = root.querySelector('#chart-guide');
+  const nextMissButton = root.querySelector('#next-miss');
+  const viewButtons = root.querySelectorAll('[data-dashboard-view]');
+  const scopeButtons = root.querySelectorAll('[data-scope]');
   const integer = new Intl.NumberFormat('en-US');
   const decimal = new Intl.NumberFormat('en-US', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+  const dayName = new Intl.DateTimeFormat('en-US', {weekday: 'short', timeZone: 'UTC'});
+  const fullShiftDate = new Intl.DateTimeFormat('en-US', {weekday: 'long', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'});
   let chartPoints = [];
   let scenarioScope = 'week';
+  let dashboardView = 'planning';
 
   function dateLabel(value) {
-    const [year, month, day] = value.slice(0, 10).split('-').map(Number);
-    return new Intl.DateTimeFormat('en-US', {month: 'short', day: 'numeric', timeZone: 'UTC'}).format(new Date(Date.UTC(year, month - 1, day)));
+    return new Intl.DateTimeFormat('en-US', {month: 'short', day: 'numeric', timeZone: 'UTC'}).format(shiftDate(value));
+  }
+
+  function shiftDate(value) {
+    return new Date(`${value.slice(0, 10)}T00:00:00Z`);
+  }
+
+  function shiftLabel(value) {
+    return `${dateLabel(value)}, ${value.slice(11, 16)}`;
   }
 
   function setup(select, values, selected, text) {
     select.replaceChildren(...values.map(value => new Option(text(value), value)));
     select.value = selected;
+  }
+
+  function setupCapacityOptions() {
+    const options = data.capacities.map(value => {
+      const label = document.createElement('label');
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = 'assumed-capacity';
+      input.value = value;
+      input.className = 'sr-only';
+      const units = document.createElement('span');
+      units.textContent = `${value} arrivals`;
+      label.append(input, units);
+      return label;
+    });
+    root.querySelector('#capacity-options').replaceChildren(...options);
+    const values = new Intl.ListFormat('en-US').format(data.capacities.map(String));
+    root.querySelector('#capacity-help').textContent =
+      `The study tested ${values} as illustrative capacities per physician over eight hours. A lower assumed capacity means more simulated physicians are needed for the same forecast.`;
+    syncCapacityOptions();
+  }
+
+  function syncCapacityOptions() {
+    capacityInput.querySelectorAll('input').forEach(input => {
+      input.checked = input.value === controls.capacity.value;
+    });
   }
 
   function table(caption, headings, rows) {
@@ -224,16 +2349,24 @@
     headings.forEach(heading => {
       const cell = document.createElement('th');
       cell.scope = 'col';
-      cell.textContent = heading;
+      cell.append(heading);
       header.append(cell);
     });
     const body = result.createTBody();
     rows.forEach(values => {
       const row = body.insertRow();
-      values.forEach(value => { row.insertCell().textContent = value; });
+      const [label, ...metrics] = values;
+      const cell = document.createElement('th');
+      cell.scope = 'row';
+      cell.textContent = label;
+      row.append(cell);
+      metrics.forEach(value => { row.insertCell().textContent = value; });
     });
     const wrapper = document.createElement('div');
     wrapper.className = 'table-wrap';
+    wrapper.tabIndex = 0;
+    wrapper.setAttribute('role', 'region');
+    wrapper.setAttribute('aria-label', caption);
     wrapper.append(result);
     return wrapper;
   }
@@ -246,20 +2379,39 @@
     canvas.height = height * scale;
     const ctx = canvas.getContext('2d');
     ctx.scale(scale, scale);
-    const theme = getComputedStyle(document.documentElement);
+    const theme = getComputedStyle(root);
     const color = token => theme.getPropertyValue(token).trim();
-    const left = 36, right = width - 16, bottom = height - 30, top = 17;
-    const ymax = Math.max(20, 20 * Math.ceil(Math.max(...rows.map(r => Math.max(r.upper, r.actual))) / 20));
+    const left = 34, right = width - 12, bottom = height - 30, top = 27;
+    const replaying = dashboardView === 'replay';
+    const ymax = Math.max(20, 20 * Math.ceil(Math.max(...rows.map(row => replaying ? Math.max(row.upper, row.actual) : row.upper)) / 20));
     const y = value => bottom - value * (bottom - top) / ymax;
-    const x = index => left + index * (right - left) / Math.max(1, rows.length - 1);
+    const spacing = (right - left) / rows.length;
+    const x = index => left + (index + .5) * spacing;
     chartPoints = rows.map((row, index) => ({x: x(index), row}));
+    const selected = chartPoints.find(point => point.row.target_shift === controls.shift.value);
+    if (selected) {
+      ctx.fillStyle = color('--selection');
+      ctx.fillRect(selected.x - spacing / 2, top, spacing, bottom - top);
+    }
     ctx.font = '12px Geist, Inter, system-ui, sans-serif';
     ctx.fillStyle = color('--muted');
+    ctx.textAlign = 'left';
+    ctx.fillText('Arrivals per shift', 0, 13);
     for (let step = 0; step <= 4; step++) {
       const tick = ymax * step / 4;
       ctx.beginPath(); ctx.moveTo(left, y(tick)); ctx.lineTo(right, y(tick));
-      ctx.strokeStyle = color('--line'); ctx.lineWidth = 1; ctx.stroke();
+      ctx.strokeStyle = color(step === 0 ? '--line' : '--grid'); ctx.lineWidth = 1; ctx.stroke();
       ctx.textAlign = 'right'; ctx.fillText(integer.format(tick), left - 7, y(tick) + 4);
+    }
+    ctx.textAlign = 'center';
+    for (let first = 0; first < rows.length; first += 3) {
+      const boundary = left + first * spacing;
+      ctx.beginPath(); ctx.moveTo(boundary, top); ctx.lineTo(boundary, bottom);
+      ctx.strokeStyle = color('--grid'); ctx.lineWidth = 1; ctx.stroke();
+      const date = rows[first].target_shift;
+      const weekday = dayName.format(shiftDate(date));
+      const label = width < 530 ? weekday : `${weekday} ${dateLabel(date)}`;
+      ctx.fillText(label, x(first + 1), bottom + 18);
     }
     const path = (key, reverse = false) => {
       const indices = rows.map((_, index) => index);
@@ -268,139 +2420,1081 @@
     };
     ctx.beginPath(); path('upper'); path('lower', true); ctx.closePath();
     ctx.fillStyle = color('--band'); ctx.fill();
-    for (const [key, token, dash] of [['forecast', '--teal', []], ['actual', '--actual', [5, 3]]]) {
-      ctx.beginPath(); path(key); ctx.setLineDash(dash); ctx.strokeStyle = color(token); ctx.lineWidth = 2.2; ctx.stroke();
+    const series = [['forecast', '--forecast', replaying ? [6, 4] : []]];
+    if (replaying) series.push(['actual', '--actual', []]);
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    for (const [key, token, dash] of series) {
+      ctx.beginPath(); path(key); ctx.setLineDash(dash); ctx.strokeStyle = color(token); ctx.lineWidth = replaying ? 2.4 : 3; ctx.stroke();
     }
-    ctx.setLineDash([]); ctx.textAlign = 'center'; ctx.fillStyle = color('--muted');
-    const dayStep = width < 450 ? 6 : 3;
-    rows.forEach((row, index) => {
-      if (index % dayStep === 0) ctx.fillText(dateLabel(row.target_shift), x(index), bottom + 20);
-    });
+    ctx.setLineDash([]);
+    if (selected) {
+      ctx.beginPath(); ctx.moveTo(selected.x, top); ctx.lineTo(selected.x, bottom);
+      ctx.strokeStyle = color('--forecast'); ctx.globalAlpha = .45; ctx.lineWidth = 1; ctx.stroke(); ctx.globalAlpha = 1;
+      ctx.beginPath(); ctx.arc(selected.x, y(replaying ? selected.row.actual : selected.row.forecast), 7, 0, Math.PI * 2);
+      ctx.fillStyle = replaying ? '#fff' : color('--gold'); ctx.fill();
+      ctx.strokeStyle = color('--ink'); ctx.lineWidth = 2; ctx.stroke();
+    }
+    if (replaying) {
+      ctx.fillStyle = color('--miss');
+      chartPoints.filter(point => point.row.actual > point.row.upper).forEach(point => {
+        const cy = y(point.row.actual);
+        ctx.beginPath(); ctx.moveTo(point.x, cy - 5); ctx.lineTo(point.x + 5, cy + 4);
+        ctx.lineTo(point.x - 5, cy + 4); ctx.closePath(); ctx.fill();
+        if (point === selected) {
+          ctx.textAlign = point.x > width / 2 ? 'right' : 'left';
+          const direction = point.x > width / 2 ? -1 : 1;
+          ctx.fillText(`+${decimal.format(point.row.actual - point.row.upper)}`, point.x + direction * 12, cy - 6);
+        }
+      });
+    }
   }
 
   function activeWeek() {
     return data.weeks.find(week => week.origin === controls.week.value);
   }
 
+  function activeRows() {
+    return activeWeek().curves[controls.model.value];
+  }
+
+  function shiftOutcome(row) {
+    if (row.actual > row.upper) return 'Above range';
+    if (row.actual < row.lower) return 'Below range';
+    return 'Within range';
+  }
+
+  function selectedShift() {
+    return activeRows().find(row => row.target_shift === controls.shift.value);
+  }
+
+  function peakForecast(rows) {
+    return rows.reduce((peak, row) => row.forecast > peak.forecast ? row : peak);
+  }
+
+  function nextAboveRangeShift(rows) {
+    const current = rows.findIndex(row => row.target_shift === controls.shift.value);
+    const isAboveRange = row => row.actual > row.upper;
+    return rows.slice(current + 1).find(isAboveRange) || rows.slice(0, current).find(isAboveRange);
+  }
+
   function renderForecast() {
-    const week = activeWeek();
-    const rows = week.curves[controls.model.value];
+    const rows = activeRows();
+    const shifts = rows.map(row => row.target_shift);
+    const busiest = peakForecast(rows);
+    const selected = shifts.includes(controls.shift.value) ? controls.shift.value : busiest.target_shift;
+    setup(controls.shift, shifts, selected, shiftLabel);
+    root.querySelector('#forecast-period').textContent = `${dateLabel(rows[0].target_shift)} – ${dateLabel(rows.at(-1).target_shift)} · ${rows.length} eight-hour shifts`;
+    const origin = activeWeek().origin;
+    root.querySelector('#planning-context').textContent = `Historical forecast shown as issued on ${dateLabel(origin)}, ${origin.slice(0, 4)}.`;
+    root.querySelector('#header-week').textContent = `Week of ${dateLabel(rows[0].target_shift)}, ${rows[0].target_shift.slice(0, 4)}`;
+    root.querySelector('#issue-date').textContent = `Forecast issued ${dateLabel(origin)}, ${origin.slice(0, 4)}`;
+    root.querySelector('#peak-time').textContent = `${dayName.format(shiftDate(busiest.target_shift))}, ${dateLabel(busiest.target_shift)} · ${busiest.target_shift.slice(11, 16)}`;
+    root.querySelector('#peak-forecast').textContent = decimal.format(busiest.forecast);
+    renderShiftTable(rows);
+    if (dashboardView === 'replay') renderReplayWeek(rows);
+    renderSelectedShift();
+  }
+
+  function renderReplayWeek(rows) {
     const covered = rows.filter(row => row.actual >= row.lower && row.actual <= row.upper).length;
-    document.querySelector('#forecast-period').textContent = `${dateLabel(rows[0].target_shift)} – ${dateLabel(rows.at(-1).target_shift)} · ${rows.length} shifts`;
-    document.querySelector('#coverage').textContent = `${covered} / ${rows.length}`;
-    document.querySelector('#observed-total').textContent = integer.format(rows.reduce((total, row) => total + row.actual, 0));
-    document.querySelector('#weekly-mae').textContent = decimal.format(rows.reduce((total, row) => total + Math.abs(row.actual - row.forecast), 0) / rows.length);
-    document.querySelector('#shift-data').replaceChildren(table('Selected forecast week', ['Shift start', 'Forecast', 'Lower', 'Upper', 'Observed'], rows.map(row => [
-      row.target_shift.slice(0, 16), decimal.format(row.forecast), decimal.format(row.lower), decimal.format(row.upper), integer.format(row.actual),
-    ])));
+    root.querySelector('#coverage').textContent = `${decimal.format(covered * 100 / rows.length)}%`;
+    root.querySelector('#coverage-help').textContent = `Actual arrivals fell within the forecast range in ${covered} of ${rows.length} shifts this week.`;
+    root.querySelector('#observed-total').textContent = integer.format(rows.reduce((total, row) => total + row.actual, 0));
+    root.querySelector('#weekly-mae').textContent = decimal.format(rows.reduce((total, row) => total + Math.abs(row.actual - row.forecast), 0) / rows.length);
+    renderPeak();
+  }
+
+  function renderShiftTable(rows) {
+    const replaying = dashboardView === 'replay';
+    const headings = ['Shift start', 'Expected arrivals', '80% forecast range'];
+    if (replaying) headings.push('Actual arrivals', 'Range outcome', 'Arrivals above upper estimate');
+    const values = rows.map(row => {
+      const cells = [shiftLabel(row.target_shift), decimal.format(row.forecast), formatRange(row)];
+      if (replaying) cells.push(integer.format(row.actual), shiftOutcome(row), row.actual > row.upper ? decimal.format(row.actual - row.upper) : '–');
+      return cells;
+    });
+    root.querySelector('#shift-data').replaceChildren(table('Arrivals by eight-hour shift', headings, values));
+  }
+
+  function formatRange(row) {
+    return `${decimal.format(row.lower)}–${decimal.format(row.upper)}`;
+  }
+
+  function renderSelectedShift() {
+    const row = selectedShift();
+    const rows = activeRows();
+    const time = `${fullShiftDate.format(shiftDate(row.target_shift))} at ${row.target_shift.slice(11, 16)}`;
+    root.querySelector('#selected-time').textContent = time;
+    root.querySelector('#shift-forecast').textContent = decimal.format(row.forecast);
+    root.querySelector('#shift-interval').textContent = formatRange(row);
+    const observed = dashboardView === 'replay' ? ` Actual arrivals: ${integer.format(row.actual)}.` : '';
+    root.querySelector('#shift-announcement').textContent = `${time}. Expected arrivals: ${decimal.format(row.forecast)}. 80% forecast range: ${formatRange(row)}.${observed}`;
+    canvas.setAttribute('aria-valuemax', String(rows.length));
+    canvas.setAttribute('aria-valuenow', String(controls.shift.selectedIndex + 1));
+    canvas.setAttribute('aria-valuetext', root.querySelector('#shift-announcement').textContent);
+    if (dashboardView === 'replay') renderReplayShift(row, rows);
     tooltip.hidden = true;
     guide.hidden = true;
     draw(rows);
+    renderExample();
+  }
+
+  function renderReplayShift(row, rows) {
+    const status = root.querySelector('#shift-status');
+    const gap = Math.max(row.actual - row.upper, row.lower - row.actual);
+    const boundary = row.actual > row.upper ? 'above the upper estimate' : 'below the lower estimate';
+    status.dataset.outcome = row.actual > row.upper ? 'above' : 'other';
+    const margin = gap >= .05 ? `${decimal.format(gap)} ` : '';
+    status.textContent = gap > 0 ? `Actual arrivals were ${margin}${boundary}.` : 'Actual arrivals were within the forecast range.';
+    root.querySelector('#shift-actual').textContent = integer.format(row.actual);
+    nextMissButton.disabled = !nextAboveRangeShift(rows);
+    nextMissButton.textContent = nextMissButton.disabled
+      ? (row.actual > row.upper ? 'No other above-range shifts' : 'No above-range shifts')
+      : (row.actual > row.upper ? 'Next above-range shift' : 'Find an above-range shift');
+  }
+
+  function renderPeak() {
+    const threshold = data.peak?.threshold;
+    const model = controls.model.value;
+    const highDemand = data.weeks.flatMap(week => week.curves[model]).filter(row => row.actual >= threshold);
+    root.querySelector('#peak-note').hidden = highDemand.length === 0;
+    if (!highDemand.length) return;
+    const misses = highDemand.filter(row => row.actual > row.upper).length;
+    root.querySelector('#peak-rate').textContent = `${Math.round(100 * misses / highDemand.length)}%`;
+    root.querySelector('#peak-detail').textContent = `Actual arrivals exceeded the ${labels[model].toLowerCase()} upper estimate in ${misses} of ${highDemand.length} shifts with at least ${threshold} arrivals.`;
   }
 
   function renderExample() {
-    const rows = activeWeek().curves[controls.model.value];
-    const shift = rows.reduce((busiest, row) => row.forecast > busiest.forecast ? row : busiest);
+    hideMetricTip();
+    const shift = selectedShift();
     const capacity = Number(controls.capacity.value);
-    const expectedStaff = Math.ceil(shift.forecast / capacity);
-    const upperStaff = Math.ceil(shift.upper / capacity);
-    document.querySelector('#example-heading').textContent = `Example from this week · ${dateLabel(shift.target_shift)}, ${shift.target_shift.slice(11, 16)}`;
-    document.querySelector('#staffing-example').textContent = `Using the ${labels[controls.model.value].toLowerCase()} and a capacity of ${capacity} arrivals per physician, the expected ${decimal.format(shift.forecast)} arrivals would take ${integer.format(expectedStaff)} physicians in the simulation. Planning for the high estimate of ${decimal.format(shift.upper)} would take ${integer.format(upperStaff)}.`;
+    const expected = Math.ceil(shift.forecast / capacity);
+    const upper = Math.ceil(shift.upper / capacity);
+    const weekday = dayName.format(shiftDate(shift.target_shift));
+    const time = shift.target_shift.slice(11, 16);
+    const staff = expected === 1 ? 'physician' : 'physicians';
+    root.querySelector('#chart-staffing-summary').textContent =
+      `${weekday} ${time} · ${decimal.format(shift.forecast)} expected arrivals · Simulated staffing of ${expected} ${staff} at expected demand or ${upper} at the upper estimate`;
+    const weekMax = Math.max(1, Math.ceil(Math.max(...activeRows().map(row => Math.max(row.forecast, row.upper))) / capacity));
+    for (const [plan, physicians] of [['point', expected], ['upper', upper]]) {
+      const planCapacity = physicians * capacity;
+      root.querySelector(`#${plan}-bar`).style.width = `${100 * physicians / weekMax}%`;
+      root.querySelector(`#${plan}-physicians`).textContent = integer.format(physicians);
+      root.querySelector(`#${plan}-unit`).textContent = physicians === 1 ? 'physician' : 'physicians';
+      const detail = root.querySelector(`#${plan}-capacity`);
+      detail.textContent = `Capacity for ${integer.format(planCapacity)} arrivals in eight hours, assuming ${capacity} per physician.`;
+    }
+    const difference = upper - expected;
+    const differenceLabel = `${integer.format(Math.abs(difference))} ${Math.abs(difference) === 1 ? 'physician' : 'physicians'}`;
+    const result = difference === 0 ? 'Same staffing in both plans.' :
+      `Upper estimate ${difference > 0 ? 'adds' : 'removes'} ${differenceLabel}.`;
+    root.querySelector('#staffing-difference').textContent = result;
+    if (dashboardView === 'replay') {
+      const expectedOver = Math.max(0, shift.actual - expected * capacity);
+      const upperOver = Math.max(0, shift.actual - upper * capacity);
+      root.querySelector('#shift-staffing-coverage').textContent = expectedOver === 0 && upperOver === 0 ?
+        `Both plans cover all ${integer.format(shift.actual)} observed arrivals in the simulation.` :
+        `Arrivals above simulated capacity go from ${integer.format(expectedOver)} to ${integer.format(upperOver)} with the upper estimate.`;
+    }
   }
 
   function renderStaffing() {
+    if (dashboardView !== 'replay') return;
+    hideMetricTip();
     const capacity = Number(controls.capacity.value), ratio = Number(controls.ratio.value);
-    document.querySelector('#assumptions').textContent = ratio === 1 ? 'Shortage and unused capacity are weighted equally' : `A shortage counts ${ratio} times as much as unused capacity`;
-    const headings = ['Staffing plan', 'Physician-shifts', 'Shifts over capacity', 'Arrivals above capacity', 'Extra physician-shifts', 'Comparison score'];
+    const weight = ratio === 1 ? 'An arrival above capacity counts the same as an unused arrival slot.' :
+      `An arrival above capacity counts ${ratio}× as much as an unused arrival slot.`;
+    root.querySelector('#penalty-explanation').textContent = `${weight} Changing this weight can change which plan scores lowest. Changing assumed arrivals per physician recalculates staffing counts.`;
     const selected = scenarioScope === 'week';
     const source = selected ? activeWeek().staffing : data.overall;
-    const filtered = source.filter(row => row.patients_per_physician === capacity && row.shortage_to_excess_cost_ratio === ratio);
-    document.querySelector('#scenarios').replaceChildren(table(`${filtered[0].scored_shifts} shifts · lowest score first`, headings, filtered.map(row => [
-        `${labels[row.model]} · ${row.policy === 'point' ? 'Expected arrivals' : 'High estimate'}`, integer.format(row.physician_shifts), integer.format(row.shortage_shifts),
-        integer.format(row.arrivals_above_capacity), integer.format(row.excess_whole_physician_shifts), decimal.format(row.relative_cost),
-    ])));
+    const modelOrder = Object.keys(labels);
+    const rows = source.filter(row => row.patients_per_physician === capacity && row.shortage_to_excess_cost_ratio === ratio);
+    rows.sort((a, b) => modelOrder.indexOf(a.model) - modelOrder.indexOf(b.model) || a.policy.localeCompare(b.policy));
+    const scoreSummary = root.querySelector('#score-summary');
+    scoreSummary.hidden = rows.length === 0;
+    if (!rows.length) {
+      root.querySelector('#scenarios').textContent = 'Staffing results are unavailable for these assumptions.';
+      root.querySelector('#score-formula').textContent = '';
+      root.querySelector('#staffing-details').replaceChildren();
+      return;
+    }
+    const totalActual = (selected ? [activeWeek()] : data.weeks).reduce((total, week) =>
+      total + week.curves.weekday_shift_mean.reduce((sum, row) => sum + row.actual, 0), 0);
+    const unusedSlots = row => row.physician_shifts * capacity - totalActual + row.arrivals_above_capacity;
+    const policyLabel = row => row.policy === 'point' ? 'Expected arrivals' : 'Upper estimate';
+    const planLabel = row => `${labels[row.model]} · ${policyLabel(row)}`;
+    const score = new Intl.NumberFormat('en-US', {minimumFractionDigits: 1, maximumFractionDigits: 2});
+    const lowestScore = Math.min(...rows.map(row => row.relative_cost));
+    const lowest = rows.filter(row => row.relative_cost === lowestScore);
+    root.querySelector('#score-label').textContent = `${lowest.length > 1 ? 'Tied for lowest score' : 'Lowest score'} at ${ratio}×`;
+    root.querySelector('#score-winner').textContent = `${lowest.map(planLabel).join(' and ')} (${score.format(lowestScore)} points)`;
+
+    const scope = selected ? `Week of ${dateLabel(activeWeek().origin)}` : `All ${data.weeks.length} historical weeks`;
+    const caption = `${scope} · ${rows[0].scored_shifts} shifts`;
+    const planHeading = () => staffingTerm('Staffing plan', 'staffing-plan-help');
+    const comparison = table(caption, [
+      planHeading(),
+      staffingTerm('Physician-shifts', 'physician-shifts-help'),
+      staffingTerm('Arrivals above capacity', 'above-capacity-help'),
+      staffingTerm('Unused slots', 'unused-slots-help'),
+      staffingTerm('Score', 'staffing-score-help'),
+    ], rows.map(row => [
+      labels[row.model], integer.format(row.physician_shifts), integer.format(row.arrivals_above_capacity),
+      integer.format(unusedSlots(row)), score.format(row.relative_cost),
+    ]));
+    Array.from(comparison.querySelectorAll('tbody tr')).forEach((element, index) => {
+      const row = rows[index];
+      const policy = staffingTerm(policyLabel(row), `${row.policy}-policy-help`);
+      policy.classList.add('scenario-policy');
+      element.cells[0].replaceChildren(staffingTerm(labels[row.model], `${row.model}-help`), policy);
+      element.toggleAttribute('data-lowest', row.relative_cost === lowestScore);
+    });
+    const scoreHeading = comparison.querySelector('thead th:last-child');
+    scoreHeading.setAttribute('aria-label', 'Weighted score, lower is better');
+    root.querySelector('#scenarios').replaceChildren(comparison);
+    root.querySelector('#staffing-details').replaceChildren(table(caption, [
+      planHeading(),
+      staffingTerm('Shifts over capacity', 'shifts-over-capacity-help'),
+      staffingTerm('Extra whole physician-shifts', 'extra-physician-shifts-help'),
+    ], rows.map(row => [
+        planLabel(row), integer.format(row.shortage_shifts), integer.format(row.excess_whole_physician_shifts),
+      ])));
+    const example = lowest[0];
+    const formula = `(${ratio} × ${integer.format(example.arrivals_above_capacity)} + ${integer.format(unusedSlots(example))}) ÷ ${capacity} = ${score.format(example.relative_cost)} points`;
+    root.querySelector('#score-formula').textContent =
+      `${formula} for ${planLabel(example)}.`;
+    root.querySelector('#staffing-score-help').textContent =
+      `Lower is better under the selected assumptions. Weight arrivals above capacity, add unused slots, then divide by assumed arrivals per physician. For a lowest-scoring plan, ${formula}.`;
   }
 
-  function inspectShift(event) {
-    if (!chartPoints.length) return;
-    const point = chartPoints.reduce((a, b) => Math.abs(a.x - event.offsetX) < Math.abs(b.x - event.offsetX) ? a : b);
+  function nearestShift(offset) {
+    if (chartPoints.length) return chartPoints.reduce((a, b) => Math.abs(a.x - offset) < Math.abs(b.x - offset) ? a : b);
+  }
+
+  function showTooltip(event) {
+    if (event.pointerType === 'touch') return;
+    const point = nearestShift(event.clientX - canvas.getBoundingClientRect().left);
+    if (!point) return;
     const row = point.row;
-    tooltip.textContent = `${row.target_shift.slice(0, 16)}\nObserved ${row.actual} · Forecast ${decimal.format(row.forecast)}\n80% interval ${decimal.format(row.lower)}–${decimal.format(row.upper)}`;
+    const actual = dashboardView === 'replay' ? `Actual ${row.actual} · ` : '';
+    const above = dashboardView === 'replay' && row.actual > row.upper ? `\n${decimal.format(row.actual - row.upper)} above upper estimate` : '';
+    tooltip.textContent = `${shiftLabel(row.target_shift)}\n${actual}Expected ${decimal.format(row.forecast)}\n80% range ${formatRange(row)}${above}`;
     tooltip.hidden = false;
     tooltip.style.left = `${Math.max(0, Math.min(point.x + 12, canvas.clientWidth - tooltip.offsetWidth))}px`;
     tooltip.style.top = '12px';
     guide.style.left = `${point.x}px`;
     guide.hidden = false;
   }
-  canvas.addEventListener('pointermove', inspectShift);
-  canvas.addEventListener('click', inspectShift);
+
+  function selectShift(value) {
+    controls.shift.value = value;
+    renderSelectedShift();
+  }
+
+  canvas.addEventListener('pointermove', showTooltip);
+  canvas.addEventListener('click', event => {
+    const point = nearestShift(event.clientX - canvas.getBoundingClientRect().left);
+    if (point) selectShift(point.row.target_shift);
+  });
+  canvas.addEventListener('keydown', event => {
+    const current = controls.shift.selectedIndex;
+    const last = controls.shift.options.length - 1;
+    const previous = Math.max(0, current - 1);
+    const next = Math.min(last, current + 1);
+    const positions = {ArrowLeft: previous, ArrowDown: previous, ArrowRight: next, ArrowUp: next, Home: 0, End: last};
+    const index = positions[event.key];
+    if (!Number.isInteger(index)) return;
+    event.preventDefault();
+    selectShift(controls.shift.options[index].value);
+  });
   canvas.addEventListener('pointerleave', () => {
     tooltip.hidden = true;
     guide.hidden = true;
   });
-  const importer = document.querySelector('#local-import');
-  const content = document.querySelector('#dashboard-content');
+
+  const metricTip = root.querySelector('#metric-tip');
+  let activeMetric = null;
+  let tipPinned = false;
+  let tipTimer;
+
+  function hideMetricTip() {
+    clearTimeout(tipTimer);
+    metricTip.hidden = true;
+    activeMetric = null;
+    tipPinned = false;
+  }
+
+  function showMetricTip(button) {
+    if (activeMetric !== button) tipPinned = false;
+    clearTimeout(tipTimer);
+    activeMetric = button;
+    metricTip.textContent = byId(button.getAttribute('aria-describedby')).textContent;
+    metricTip.hidden = false;
+    const anchor = button.getBoundingClientRect();
+    const width = metricTip.offsetWidth;
+    const height = metricTip.offsetHeight;
+    const frame = root.getBoundingClientRect();
+    const x = Math.min(Math.max(12, anchor.left - frame.left), frame.width - width - 12);
+    const y = anchor.top >= height + 16 ? anchor.top - frame.top - height - 6 : anchor.bottom - frame.top + 6;
+    metricTip.style.left = `${x}px`;
+    metricTip.style.top = `${y}px`;
+  }
+
+  function scheduleTipDismissal(button) {
+    if (button === activeMetric && !tipPinned) {
+      clearTimeout(tipTimer);
+      tipTimer = setTimeout(hideMetricTip, 180);
+    }
+  }
+
+  function staffingTerm(text, descriptionId) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'table-term';
+    button.textContent = text;
+    button.setAttribute('aria-describedby', descriptionId);
+    bindMetricHelp(button);
+    return button;
+  }
+
+  function bindMetricHelp(button) {
+    button.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'mouse' && !tipPinned) showMetricTip(button);
+    });
+    button.addEventListener('pointerleave', () => {
+      if (!button.matches(':focus-visible')) scheduleTipDismissal(button);
+    });
+    button.addEventListener('focus', () => {
+      if (button.matches(':focus-visible')) showMetricTip(button);
+    });
+    button.addEventListener('blur', () => {
+      if (activeMetric === button) hideMetricTip();
+    });
+    button.addEventListener('click', () => {
+      if (activeMetric === button && tipPinned) {
+        hideMetricTip();
+      } else {
+        showMetricTip(button);
+        tipPinned = true;
+      }
+    });
+  }
+  root.querySelectorAll('.metric-number, .help-trigger').forEach(bindMetricHelp);
+  metricTip.addEventListener('pointerenter', () => clearTimeout(tipTimer));
+  metricTip.addEventListener('pointerleave', () => scheduleTipDismissal(activeMetric));
+  root.addEventListener('pointerdown', event => {
+    if (activeMetric && !activeMetric.contains(event.target) && !metricTip.contains(event.target)) hideMetricTip();
+  });
+  root.addEventListener('keydown', event => {
+    if (event.key === 'Escape') hideMetricTip();
+  });
+  window.addEventListener('scroll', hideMetricTip);
+  window.addEventListener('resize', hideMetricTip);
+
+  const importer = root.querySelector('#local-import');
+  const content = root.querySelector('#dashboard-content');
+  function setDashboardView(view) {
+    dashboardView = view;
+    content.dataset.view = view;
+    const replaying = view === 'replay';
+    viewButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.dashboardView === view)));
+    canvas.setAttribute('aria-label', replaying
+      ? 'Inspect shifts on the replay chart. Triangles mark arrivals above the upper estimate.'
+      : 'Inspect shifts on the seven-day forecast chart.');
+    renderForecast();
+    renderStaffing();
+  }
   function showDashboard() {
     const weeks = data.weeks.map(week => week.origin);
     const lastShift = data.weeks.at(-1).curves.boosting_7_leaves.at(-1).target_shift;
-    document.querySelector('#validation-period').textContent = `${weeks.length} weeks · ${dateLabel(weeks[0])} – ${dateLabel(lastShift)}, ${lastShift.slice(0, 4)}`;
-    document.querySelector('#hero-period').hidden = false;
-    const note = document.querySelector('#peak-note');
-    note.hidden = !data.peak;
-    if (data.peak) {
-      const {threshold, count, misses} = data.peak;
-      document.querySelector('#peak-rate').textContent = `${Math.round(100 * misses / count)}%`;
-      document.querySelector('#peak-detail').textContent = `Across all historical weeks, actual arrivals topped boosting’s high estimate in ${misses} of ${count} shifts with at least ${threshold} arrivals.`;
-    }
+    root.querySelector('#validation-period').textContent = `· ${weeks.length} historical weeks, ${lastShift.slice(0, 4)}`;
+    root.querySelector('#hero-period').hidden = false;
     setup(controls.week, weeks, weeks.at(-1), dateLabel);
     setup(controls.model, Object.keys(labels), 'weekday_shift_mean', value => labels[value]);
-    setup(controls.capacity, data.capacities, 10, String);
-    setup(controls.ratio, data.ratios, 3, value => value === 1 ? 'Same cost' : `${value}× as costly`);
+    setup(controls.capacity, data.capacities, 10, value => `${value} arrivals / 8 hr`);
+    setupCapacityOptions();
+    setup(controls.ratio, data.ratios, 3, value => value === 1 ? '1× · Equal weight' : `${value}× · More weight`);
     content.hidden = false;
-    renderForecast();
-    renderExample();
-    renderStaffing();
+    importer.hidden = true;
+    setDashboardView(dashboardView);
+  }
+
+  function readDashboard(json) {
+    const candidate = JSON.parse(json);
+    const numbers = (values, defaultValue) => Array.isArray(values) && values.includes(defaultValue) &&
+      values.every(value => Number.isFinite(value) && value > 0);
+    const validShift = row => row && /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(row.target_shift) &&
+      Number.isFinite(shiftDate(row.target_shift).getTime()) &&
+      [row.actual, row.forecast, row.lower, row.upper].every(Number.isFinite);
+    const validWeek = week => typeof week?.origin === 'string' && Number.isFinite(shiftDate(week.origin).getTime()) &&
+      Array.isArray(week.staffing) && Object.keys(labels).every(model => {
+        const rows = week.curves?.[model];
+        return Array.isArray(rows) && rows.length === 21 && rows.every(validShift);
+      });
+    if (!Array.isArray(candidate?.weeks) || !candidate.weeks.length || !candidate.weeks.every(validWeek) ||
+        !Array.isArray(candidate.overall) || !numbers(candidate.capacities, 10) || !numbers(candidate.ratios, 3)) {
+      throw new Error('The historical forecast data is incomplete.');
+    }
+    return candidate;
   }
 
   async function loadLocalFile(event) {
     const [file] = event.currentTarget.files;
     if (!file) return;
-    const status = document.querySelector('#import-status');
+    const status = root.querySelector('#import-status');
     try {
       if (file.size > 10_000_000) throw new Error('The dashboard file exceeds 10 MB.');
       const html = await file.text();
       const block = html.match(/<script id="dashboard-data" type="application\/json">([\s\S]*?)<\/script>/);
-      const candidate = block && JSON.parse(block[1]);
-      if (!candidate?.weeks?.length || !candidate.overall?.length || !candidate.capacities?.includes(10) || !candidate.ratios?.includes(3)) {
-        throw new Error('Choose the HTML file exported by the ER Demand Forecaster.');
-      }
-      data = candidate;
+      if (!block) throw new Error('The selected HTML file does not contain a forecast.');
+      data = readDashboard(block[1]);
       showDashboard();
       status.textContent = '';
     } catch (error) {
+      data = null;
       content.hidden = true;
-      status.textContent = error.message;
+      importer.hidden = false;
+      root.querySelector('#hero-period').hidden = true;
+      const reason = error instanceof SyntaxError ? 'The forecast data in this file could not be read.' : error.message;
+      status.textContent = `${reason} Choose a complete ER Demand Forecaster HTML export and try again.`;
     }
   }
 
-  controls.week.addEventListener('change', () => { renderForecast(); renderExample(); renderStaffing(); });
-  controls.model.addEventListener('change', () => { renderForecast(); renderExample(); });
-  controls.capacity.addEventListener('change', () => { renderExample(); renderStaffing(); });
+  controls.week.addEventListener('change', () => { renderForecast(); renderStaffing(); });
+  controls.model.addEventListener('change', renderForecast);
+  controls.shift.addEventListener('change', renderSelectedShift);
+  nextMissButton.addEventListener('click', () => {
+    const next = nextAboveRangeShift(activeRows());
+    if (!next) return;
+    controls.shift.value = next.target_shift;
+    renderSelectedShift();
+    if (nextMissButton.disabled) controls.shift.focus();
+  });
+  function refreshStaffing() {
+    renderExample();
+    renderStaffing();
+  }
+  capacityInput.addEventListener('change', event => {
+    controls.capacity.value = event.target.value;
+    refreshStaffing();
+  });
+  controls.capacity.addEventListener('change', () => {
+    syncCapacityOptions();
+    refreshStaffing();
+  });
   controls.ratio.addEventListener('change', renderStaffing);
+  viewButtons.forEach(button => button.addEventListener('click', () => setDashboardView(button.dataset.dashboardView)));
+  root.querySelector('#peak-shift').addEventListener('click', () => {
+    selectShift(peakForecast(activeRows()).target_shift);
+    controls.shift.focus();
+  });
   scopeButtons.forEach(button => button.addEventListener('click', () => {
     scenarioScope = button.dataset.scope;
     scopeButtons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
     renderStaffing();
   }));
-  if (data) {
+  try {
+    if (!payload || payload === '__DASHBOARD_DATA__') throw new Error('No forecast data was found.');
+    data = readDashboard(payload);
     showDashboard();
-  } else {
+  } catch {
+    content.hidden = true;
+    root.querySelector('#hero-period').hidden = true;
     importer.hidden = false;
-    document.querySelector('#local-file').addEventListener('change', loadLocalFile);
+    root.querySelector('#import-status').textContent = 'Forecast data is unavailable. Choose an ER Demand Forecaster HTML export to continue.';
+    root.querySelector('#local-file').addEventListener('change', loadLocalFile);
   }
   new ResizeObserver(() => {
-    if (!content.hidden) draw(activeWeek().curves[controls.model.value]);
+    if (!content.hidden) draw(activeRows());
   }).observe(canvas);
+})();
 </script>
+</div>
+
+
+
+<script>
+(() => {
+  if (window.FloatingUIDOM == null) {
+    return;
+  }
+  const { autoUpdate, computePosition, flip, offset, shift, size } =
+    window.FloatingUIDOM;
+  const tooltipPlacements = new Set(["top", "right", "bottom", "left"]);
+  const tooltipId = `codex-visualization-tooltip-${
+    window.crypto?.randomUUID?.() ?? Date.now().toString(36)
+  }`;
+  const tooltipGap = 5;
+  const hoverDelay = 700;
+  const skipDelay = 300;
+  let activeTrigger = null;
+  let pendingTrigger = null;
+  let tooltip = null;
+  let openTimeout = null;
+  let autoUpdateCleanup = null;
+  let positionRequest = 0;
+  let skipDelayUntil = 0;
+  let lastPointerWasTouch = false;
+  let pinnedByTouch = false;
+
+  const getTrigger = (event) => {
+    for (const target of event.composedPath()) {
+      if (target?.nodeType === Node.ELEMENT_NODE) {
+        const trigger = target.closest("[data-tooltip]");
+        if (trigger) return trigger;
+      }
+    }
+    return null;
+  };
+  const containsTarget = (trigger, target) =>
+    target?.nodeType != null && trigger.contains(target);
+  const getContent = (trigger) =>
+    trigger.getAttribute("data-tooltip")?.trim() ?? "";
+  const getPlacement = (trigger) => {
+    const placement = trigger.getAttribute("data-tooltip-placement");
+    return tooltipPlacements.has(placement) ? placement : "top";
+  };
+  const getTooltip = () => {
+    if (tooltip == null) {
+      tooltip = document.createElement("div");
+      tooltip.id = tooltipId;
+      tooltip.className = "tooltip";
+      tooltip.setAttribute("role", "tooltip");
+    }
+    return tooltip;
+  };
+  const setDescribedBy = (trigger, described) => {
+    const ids = new Set(
+      (trigger.getAttribute("aria-describedby") ?? "")
+        .split(/\s+/)
+        .filter(Boolean),
+    );
+    if (described) {
+      ids.add(tooltipId);
+    } else {
+      ids.delete(tooltipId);
+    }
+    if (ids.size === 0) {
+      trigger.removeAttribute("aria-describedby");
+    } else {
+      trigger.setAttribute("aria-describedby", [...ids].join(" "));
+    }
+  };
+  const clearOpenTimeout = () => {
+    if (openTimeout != null) {
+      window.clearTimeout(openTimeout);
+      openTimeout = null;
+    }
+    pendingTrigger = null;
+  };
+  const closeTooltip = (activateSkipDelay = true) => {
+    clearOpenTimeout();
+    pinnedByTouch = false;
+    positionRequest += 1;
+    autoUpdateCleanup?.();
+    autoUpdateCleanup = null;
+    if (activeTrigger == null) {
+      return;
+    }
+    setDescribedBy(activeTrigger, false);
+    activeTrigger = null;
+    tooltip?.remove();
+    if (activateSkipDelay) {
+      skipDelayUntil = Date.now() + skipDelay;
+    }
+  };
+  const updatePosition = (trigger, floating) => {
+    const request = ++positionRequest;
+    void computePosition(trigger, floating, {
+      middleware: [
+        offset(tooltipGap),
+        flip({ padding: tooltipGap }),
+        shift({ padding: tooltipGap }),
+        size({
+          padding: tooltipGap,
+          apply({ availableHeight, availableWidth, elements }) {
+            elements.floating.style.setProperty(
+              "--tooltip-available-width",
+              `${Math.max(0, availableWidth)}px`,
+            );
+            elements.floating.style.setProperty(
+              "--tooltip-available-height",
+              `${Math.max(0, availableHeight)}px`,
+            );
+          },
+        }),
+      ],
+      placement: getPlacement(trigger),
+      strategy: "fixed",
+    })
+      .then(({ x, y }) => {
+        if (activeTrigger !== trigger || request !== positionRequest) {
+          return;
+        }
+        const scale = window.devicePixelRatio || 1;
+        floating.style.transform = `translate(${Math.round(x * scale) / scale}px, ${Math.round(y * scale) / scale}px)`;
+        floating.style.visibility = "visible";
+      })
+      .catch(() => {
+        if (activeTrigger === trigger && request === positionRequest) {
+          closeTooltip(false);
+        }
+      });
+  };
+  const openTooltip = (trigger) => {
+    const content = getContent(trigger);
+    if (!trigger.isConnected || content.length === 0) {
+      return;
+    }
+    clearOpenTimeout();
+    if (activeTrigger === trigger) {
+      return;
+    }
+    closeTooltip();
+    const floating = getTooltip();
+    floating.textContent = content;
+    floating.style.visibility = "hidden";
+    floating.style.transform = "translate(0, 0)";
+    document.body.appendChild(floating);
+    activeTrigger = trigger;
+    setDescribedBy(trigger, true);
+    autoUpdateCleanup = autoUpdate(trigger, floating, () => {
+      updatePosition(trigger, floating);
+    });
+  };
+  const requestOpen = (trigger, immediate = false) => {
+    if (
+      getContent(trigger).length === 0 ||
+      activeTrigger === trigger ||
+      pendingTrigger === trigger
+    ) {
+      return;
+    }
+    clearOpenTimeout();
+    pendingTrigger = trigger;
+    const delay =
+      immediate || activeTrigger != null || Date.now() < skipDelayUntil
+        ? 0
+        : hoverDelay;
+    if (delay === 0) {
+      openTooltip(trigger);
+      return;
+    }
+    openTimeout = window.setTimeout(() => {
+      openTimeout = null;
+      pendingTrigger = null;
+      openTooltip(trigger);
+    }, delay);
+  };
+  const handlePointerOpen = (event) => {
+    if (event.pointerType === "touch") {
+      return;
+    }
+    const trigger = getTrigger(event);
+    if (trigger == null || containsTarget(trigger, event.relatedTarget)) {
+      return;
+    }
+    requestOpen(trigger);
+  };
+  const handlePointer = (event) => {
+    lastPointerWasTouch =
+      event.type === "pointerdown" && event.pointerType === "touch";
+  };
+  const handleTouchClick = (event) => {
+    const isTouch = event.pointerType === "touch" || lastPointerWasTouch;
+    lastPointerWasTouch = false;
+    if (!isTouch || event.detail === 0) {
+      return;
+    }
+    const trigger = getTrigger(event);
+    if (
+      trigger == null ||
+      !trigger.isConnected ||
+      getContent(trigger).length === 0 ||
+      (pinnedByTouch && activeTrigger === trigger)
+    ) {
+      if (pinnedByTouch) {
+        closeTooltip();
+      }
+      return;
+    }
+    openTooltip(trigger);
+    pinnedByTouch = activeTrigger === trigger;
+    window.setTimeout(() => {
+      if (activeTrigger === trigger && !trigger.isConnected) {
+        closeTooltip(false);
+      }
+    }, 0);
+  };
+  const handleLeave = (event) => {
+    if (pinnedByTouch) {
+      return;
+    }
+    const trigger = getTrigger(event);
+    if (trigger == null || containsTarget(trigger, event.relatedTarget)) {
+      return;
+    }
+    if (activeTrigger === trigger || pendingTrigger === trigger) {
+      closeTooltip();
+    }
+  };
+  const handleFocusIn = (event) => {
+    const trigger = getTrigger(event);
+    if (trigger?.matches(":focus-visible")) {
+      requestOpen(trigger, true);
+    }
+  };
+  const handleKeyDown = (event) => {
+    if (event.key === "Escape") {
+      closeTooltip();
+    }
+  };
+  const handleContextMenu = (event) => {
+    lastPointerWasTouch = false;
+    const trigger = getTrigger(event);
+    if (activeTrigger === trigger || pendingTrigger === trigger) {
+      closeTooltip();
+    }
+  };
+  const handlers = {
+    pointerover: handlePointerOpen,
+    pointerdown: handlePointer,
+    pointercancel: handlePointer,
+    click: handleTouchClick,
+    pointerout: handleLeave,
+    focusin: handleFocusIn,
+    focusout: handleLeave,
+    keydown: handleKeyDown,
+    contextmenu: handleContextMenu,
+  };
+  const roots = new Map();
+  const handledEvents = new WeakSet();
+  const handleEvent = (event) => {
+    if (handledEvents.has(event)) return;
+    handledEvents.add(event);
+    handlers[event.type](event);
+  };
+  const discoverRoots = (node) => {
+    if (node.shadowRoot) listen(node.shadowRoot);
+    for (const element of node.querySelectorAll("*")) {
+      if (element.shadowRoot) listen(element.shadowRoot);
+    }
+  };
+  const listen = (root) => {
+    if (roots.has(root)) return;
+    for (const type of Object.keys(handlers)) root.addEventListener(type, handleEvent);
+    const observer = new window.MutationObserver((records) => {
+      for (const { addedNodes } of records) {
+        for (const node of addedNodes) {
+          if (node.nodeType === Node.ELEMENT_NODE) discoverRoots(node);
+        }
+      }
+      for (const [root, cleanup] of roots) {
+        if (root.host && !root.host.isConnected) {
+          cleanup();
+          roots.delete(root);
+        }
+      }
+      if (activeTrigger && !activeTrigger.isConnected) closeTooltip(false);
+    });
+    observer.observe(root, { childList: true, subtree: true });
+    roots.set(root, () => {
+      observer.disconnect();
+      for (const type of Object.keys(handlers)) root.removeEventListener(type, handleEvent);
+    });
+    discoverRoots(root);
+  };
+  const destroy = () => {
+    closeTooltip(false);
+    lastPointerWasTouch = false;
+    for (const cleanup of roots.values()) cleanup();
+    roots.clear();
+    tooltip = null;
+  };
+
+  // Events between children of one shadow root never reach the document.
+  listen(document);
+  window.addEventListener("pagehide", destroy, { once: true });
+})();
+</script>
+<script id="codex-visualization-tabs">
+(() => {
+  const selector = '.nav[role="tablist"] [role="tab"]';
+  const disabled = ':disabled,[aria-disabled="true"]';
+  const selectTab = (selected) => {
+    const panelId = selected.getAttribute("aria-controls");
+    for (const tab of selected.closest('[role="tablist"]').querySelectorAll('[role="tab"]')) {
+      const active = tab === selected;
+      tab.classList.toggle("active", active);
+      tab.setAttribute("aria-selected", String(active));
+      const id = tab.getAttribute("aria-controls");
+      const panel = id && document.getElementById(id);
+      if (panel != null) {
+        panel.hidden = id !== panelId;
+        if (!panel.hidden && selected.id) {
+          panel.setAttribute("aria-labelledby", selected.id);
+        }
+      }
+    }
+  };
+  const interact = (event) => {
+    const tab = event.target?.closest?.(selector);
+    if (event.defaultPrevented || tab == null || tab.matches(disabled)) {
+      return;
+    }
+    if (event.type === "click") {
+      selectTab(tab);
+      return;
+    }
+    const tabs = Array.from(
+      tab.closest('[role="tablist"]').querySelectorAll('[role="tab"]'),
+    ).filter((candidate) => !candidate.matches(disabled));
+    const current = tabs.indexOf(tab);
+    let next;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+      next = (current + 1) % tabs.length;
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+      next = (current + tabs.length - 1) % tabs.length;
+    } else if (event.key === "Home") {
+      next = 0;
+    } else if (event.key === "End") {
+      next = tabs.length - 1;
+    } else {
+      return;
+    }
+    event.preventDefault();
+    tabs[next].focus();
+    selectTab(tabs[next]);
+  };
+
+  for (const list of document.querySelectorAll('.nav[role="tablist"]')) {
+    const selected =
+      list.querySelector('[role="tab"][aria-selected="true"]') ??
+      list.querySelector('[role="tab"].active') ??
+      list.querySelector('[role="tab"]');
+    if (selected != null) {
+      selectTab(selected);
+    }
+  }
+  document.addEventListener("click", interact);
+  document.addEventListener("keydown", interact);
+  window.addEventListener("pagehide", () => {
+    document.removeEventListener("click", interact);
+    document.removeEventListener("keydown", interact);
+  }, { once: true });
+})();
+</script>
+<script id="codex-visualization-carousel">
+  (() => {
+    for (const root of document.querySelectorAll(".viz-carousel")) {
+      const panels = Array.from(
+        root.querySelectorAll(":scope > [data-variant]"),
+      );
+      if (panels.length === 0) {
+        continue;
+      }
+      root.setAttribute("role", "group");
+      panels.forEach((panel, index) => {
+        panel.hidden = index !== 0;
+        panel.setAttribute("role", "group");
+        if (!panel.hasAttribute("aria-label")) {
+          panel.setAttribute("aria-label", panel.dataset.variant);
+        }
+      });
+      root.dataset.activeVariant = panels[0].dataset.variant;
+      if (panels.length === 1) {
+        continue;
+      }
+
+      const controls = document.createElement("div");
+      controls.className = "viz-carousel-controls";
+      // Portable copy of the settings dropdown's legacy glyph; no 14px icon-package preset matches it.
+      // https://github.com/openai/openai/blob/master/codex/codex-apps/webview/src/icons/chevron.svg
+      controls.innerHTML = `
+      <button type="button" class="viz-carousel-previous cursor-interaction"><i data-lucide="chevron-left" aria-hidden="true"></i></button>
+      <details class="viz-carousel-picker">
+        <summary class="cursor-interaction">
+          <span class="viz-carousel-count tabular-nums"></span>
+          <span class="viz-carousel-name"></span>
+          <svg class="viz-carousel-caret" width="14" height="14" viewBox="0 0 20 21" fill="none" aria-hidden="true" focusable="false">
+            <path d="M15.2793 7.71101C15.539 7.45131 15.961 7.45131 16.2207 7.71101C16.4804 7.97071 16.4804 8.39272 16.2207 8.65242L10.4707 14.4024C10.211 14.6621 9.78902 14.6621 9.52932 14.4024L3.77932 8.65242L3.69436 8.54792C3.52385 8.28979 3.55205 7.93828 3.77932 7.71101C4.00659 7.48374 4.3581 7.45554 4.61623 7.62605L4.72073 7.71101L10 12.9903L15.2793 7.71101Z" fill="currentColor" stroke="currentColor" stroke-width="0.6" />
+          </svg>
+        </summary>
+        <div class="viz-carousel-options"></div>
+      </details>
+      <button type="button" class="viz-carousel-next cursor-interaction"><i data-lucide="chevron-right" aria-hidden="true"></i></button>`;
+      const previous = controls.querySelector(".viz-carousel-previous");
+      const next = controls.querySelector(".viz-carousel-next");
+      const picker = controls.querySelector(".viz-carousel-picker");
+      const summary = picker.querySelector("summary");
+      const count = controls.querySelector(".viz-carousel-count");
+      const name = controls.querySelector(".viz-carousel-name");
+      const options = controls.querySelector(".viz-carousel-options");
+      const status = document.createElement("span");
+      status.className = "sr-only";
+      status.setAttribute("role", "status");
+      status.setAttribute("aria-live", "polite");
+      status.setAttribute("aria-atomic", "true");
+      previous.setAttribute(
+        "aria-label",
+        root.dataset.previousLabel ?? "Previous variant",
+      );
+      next.setAttribute("aria-label", root.dataset.nextLabel ?? "Next variant");
+
+      let active = 0;
+      let mousePointerId = null;
+      let summaryPointerHandled = false;
+      summary.addEventListener("pointerdown", (event) => {
+        summaryPointerHandled =
+          event.pointerType === "mouse" && event.button === 0 && !event.ctrlKey;
+        if (!summaryPointerHandled) {
+          return;
+        }
+        event.preventDefault();
+        summary.focus({ preventScroll: true });
+        picker.open = !picker.open;
+        mousePointerId = picker.open ? event.pointerId : null;
+      });
+      summary.addEventListener("click", (event) => {
+        if (summaryPointerHandled && event.detail > 0) {
+          event.preventDefault();
+        }
+      });
+      const choices = panels.map((panel, index) => {
+        const choice = document.createElement("button");
+        choice.type = "button";
+        choice.className = "cursor-interaction";
+        choice.textContent = panel.dataset.variant;
+        choice.addEventListener("click", () => {
+          select(index);
+          summary.focus();
+        });
+        choice.addEventListener("pointerup", (event) => {
+          if (
+            picker.open &&
+            event.pointerType === "mouse" &&
+            event.button === 0 &&
+            event.pointerId === mousePointerId
+          ) {
+            choice.click();
+          }
+        });
+        options.appendChild(choice);
+        return choice;
+      });
+      const select = (index) => {
+        const changed = active !== index;
+        active = index;
+        panels.forEach((panel, position) => {
+          panel.hidden = position !== active;
+          choices[position].setAttribute(
+            "aria-current",
+            String(position === active),
+          );
+        });
+        root.dataset.activeVariant = panels[active].dataset.variant;
+        count.textContent = `${active + 1} / ${panels.length}`;
+        name.textContent = panels[active].dataset.variant;
+        picker.open = false;
+        mousePointerId = null;
+        if (changed) {
+          status.textContent = `${count.textContent}: ${name.textContent}`;
+        }
+      };
+      previous.addEventListener("click", () =>
+        select((active + panels.length - 1) % panels.length),
+      );
+      next.addEventListener("click", () =>
+        select((active + 1) % panels.length),
+      );
+      picker.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && picker.open) {
+          event.preventDefault();
+          picker.open = false;
+          mousePointerId = null;
+          summary.focus();
+          return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey) {
+          return;
+        }
+        const index = choices.indexOf(document.activeElement);
+        let nextIndex;
+        if (event.key === "ArrowDown") {
+          nextIndex = index < 0 ? active : (index + 1) % choices.length;
+        } else if (event.key === "ArrowUp") {
+          nextIndex = index < 0 ? active : (index + choices.length - 1) % choices.length;
+        } else if (picker.open && event.key === "Home") {
+          nextIndex = 0;
+        } else if (picker.open && event.key === "End") {
+          nextIndex = choices.length - 1;
+        } else {
+          return;
+        }
+        event.preventDefault();
+        picker.open = true;
+        choices[nextIndex].focus();
+      });
+      picker.addEventListener("focusout", (event) => {
+        if (!picker.contains(event.relatedTarget)) {
+          picker.open = false;
+          mousePointerId = null;
+        }
+      });
+      const dismiss = (event) => {
+        if (!summary.contains(event.target)) {
+          mousePointerId = null;
+        }
+        if (!picker.contains(event.target)) {
+          picker.open = false;
+        }
+      };
+      const endPointerSelection = () => {
+        mousePointerId = null;
+      };
+      const sizePicker = () => {
+        root.style.setProperty(
+          "--viz-carousel-picker-height",
+          `${picker.open ? options.offsetHeight : 0}px`,
+        );
+      };
+      picker.addEventListener("toggle", sizePicker);
+      window.addEventListener("resize", sizePicker);
+      document.addEventListener("pointerdown", dismiss);
+      document.addEventListener("pointerup", endPointerSelection);
+      document.addEventListener("pointercancel", endPointerSelection);
+      window.addEventListener("blur", endPointerSelection);
+      window.addEventListener(
+        "pagehide",
+        () => {
+          document.removeEventListener("pointerdown", dismiss);
+          document.removeEventListener("pointerup", endPointerSelection);
+          document.removeEventListener("pointercancel", endPointerSelection);
+          window.removeEventListener("blur", endPointerSelection);
+          window.removeEventListener("resize", sizePicker);
+        },
+        { once: true },
+      );
+      root.append(controls, status);
+      select(0);
+    }
+  })();
+</script>
+
+<script>
+(() => {
+  const initialize = () => {
+    globalThis.lucide?.createIcons({ attrs: { width: 16, height: 16 } });
+  };
+  if (globalThis.lucide != null) {
+    initialize();
+    return;
+  }
+  document
+    .getElementById("codex-visualization-lucide")
+    ?.addEventListener("load", initialize, { once: true });
+})();
+</script>
+
 </body>
 </html>
