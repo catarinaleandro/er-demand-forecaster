@@ -22,7 +22,7 @@ Keep permitted inputs in data/raw/ and derived files in data/processed/ locally.
 If access is unavailable, agree an openly licensed aggregate dataset or clearly labeled synthetic demonstration with the instructor. Synthetic results are not evidence of real hospital performance. Do not silently substitute datasets.
 
 ## Evaluation controls
-Use chronological training, validation, and untouched test periods; record exact boundaries. Fit transformations on training data only. Lag and rolling features must use information available at forecast time. Record missing-data handling and any embargo needed for overlapping horizons. Tune on validation data, not the test set. Report MAE and RMSE against seasonal-naive baselines; define any additional metric before use.
+Define chronological development and final holdout periods before evaluation. Select the model, transformations, and settings during development. The frozen evaluation protocol issues a new forecast each week. At each origin, fit and calibrate using only shifts completed by issue time, including completed earlier holdout weeks as they become available. Keep each forecast week's outcomes out of its inputs. Record missing-data handling and report MAE and RMSE against the pre-specified benchmark. Reserve a fresh period for evaluating any change prompted by holdout results.
 
 ## Sharing review
 Before every commit inspect staged files and notebook outputs. Share only permitted, disclosure-reviewed aggregates. Document any small-cell suppression required by the provider. .gitignore is a convenience, not an access-control system; it does not remove already tracked files. If restricted material is committed, stop sharing and follow the provider/institution incident process.

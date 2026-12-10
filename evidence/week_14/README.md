@@ -2,7 +2,7 @@
 
 ## Historical dashboard
 
-The historical view uses the residual-calibrated intervals from Week 13. The selected week displays 21 eight-hour shifts with the point forecast, lower and upper prediction bounds, and observed arrivals. Users can switch between boosting and the weekday-and-shift baseline. A table exposes the same chart values.
+The historical view uses the residual-calibrated intervals from Week 13. The selected week displays 21 eight-hour shifts with the point forecast and prediction bounds. Historical replay reveals the observed arrivals for those shifts. Users can switch between boosting and the weekday-and-shift baseline. A table exposes the same chart values.
 
 The staffing controls use the three capacities and four cost ratios tested in the simulation. Four policies are ranked by relative cost for the selected week and for all 567 validation shifts. The dashboard shows the high-demand upper-bound misses and describes the cost units and capacity assumption. The generated view contains only the available validation origins, March 27 through September 25, 2017. The dashboard uses validation outcomes. The final holdout is reported separately below.
 
@@ -12,16 +12,18 @@ See the [run and offline export commands](../../README.md#reproduce-the-submissi
 
 ## Final holdout and robustness
 
-The frozen comparison evaluated the weekday-and-shift average and seven-leaf gradient boosting, their rolling residual 80% intervals, and the same point and upper-bound staffing rules used on validation. Models were refit on the expanding history available at each issue date. Residual calibration was seeded from validation and incorporated only completed shifts before each forecast issue time. The high-demand cutoff remained 77 arrivals, set before the validation period. The comparison used 25 complete forecast weeks, October 2, 2017 through March 25, 2018, totaling 525 eight-hour shifts. The final six observed days were outside the complete seven-day forecast window. The model settings and staffing policies were fixed before scoring.
+Validation selected seven-leaf gradient boosting as the final candidate (6.136 validation MAE versus 6.275 for the pre-specified weekday-and-shift benchmark over 39 weeks). The frozen holdout evaluation ran the selected candidate and the benchmark with their rolling residual 80% intervals and the pre-specified staffing rules. The validation-selected candidate's final holdout MAE was **6.517 arrivals per shift over 525 shifts**. The benchmark scores below show whether the candidate improved on the existing rule. Models were refit on the expanding history available at each issue date. Residual calibration was seeded from validation and incorporated only completed shifts before each forecast issue time. The high-demand cutoff remained 77 arrivals, set before the validation period. The comparison used 25 complete forecast weeks, October 2, 2017 through March 25, 2018, totaling 525 eight-hour shifts. The final six observed days were outside the complete seven-day forecast window. The model settings and staffing policies were fixed before scoring.
 
 | Holdout model | MAE | RMSE | Seasonal MASE | Weekly MAE SD | 80% interval coverage | Mean interval width |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Weekday-and-shift average | 6.414 | 8.385 | 0.751 | 1.297 | 76.0% | 19.93 |
 | Seven-leaf boosting | 6.517 | 8.406 | 0.763 | 1.202 | 78.3% | 20.00 |
 
-MAE, RMSE, and width are in arrivals per shift. Seasonal MASE divides holdout MAE by the mean absolute same-shift, prior-week difference in pre-holdout data. Boosting won 12 of 25 paired weeks. Its weekly MAE was higher by 0.103 arrivals on average with a sample standard deviation of 0.367. The validation improvement did not reproduce on the later period. The weekday-and-shift average has stronger evidence as the default point forecast, and both interval methods fell below nominal holdout coverage.
+MAE, RMSE, and width are in arrivals per shift. Seasonal MASE divides holdout MAE by the mean absolute same-shift, prior-week difference in pre-holdout data. Boosting won 12 of 25 paired weeks. Its weekly MAE was higher by 0.103 arrivals on average with a sample standard deviation of 0.367. The validation improvement did not reproduce on the later period. The proposal's fallback rule retained the weekday-and-shift benchmark for the historical replay. Both interval methods fell below nominal holdout coverage.
 
-**Final holdout MAE by shift start**
+**Descriptive holdout breakdown by shift start**
+
+These slices describe where forecast errors varied. A model switch based on the slices would need evaluation on a fresh future period.
 
 | Shift start | Holdout shifts | Weekday-and-shift average | Seven-leaf boosting |
 | --- | ---: | ---: | ---: |

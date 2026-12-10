@@ -4,7 +4,7 @@ Three-member ML capstone exploring emergency department arrival forecasting and 
 
 **Status:** Iowa arrival audit, seasonal baselines, Poisson regression, random forest, and gradient boosting run on historical validation data. Seven-leaf boosting led on validation. The 80% prediction intervals have been evaluated on validation. The historical staffing simulation has been evaluated on validation. The historical dashboard is available as a local Streamlit app or a standalone HTML file.
 
-**Forecast limitations.** The weekday-and-shift average had the lowest error on the final holdout. Both finalists struggled on high-demand shifts, and the staffing scenarios use assumed physician capacity. See [Forecast Limitations and Validation Plan](evidence/forecast-limitations.md) for details.
+**Final evaluation.** Seven-leaf gradient boosting was selected on validation. Its final holdout MAE was 6.517 arrivals per shift over 525 shifts. Its validation advantage did not carry over, so the proposal's fallback rule retained the weekday-and-shift benchmark for historical replay. Both finalists struggled on high-demand shifts, and the staffing scenarios use assumed physician capacity. See [Forecast Limitations and Validation Plan](evidence/forecast-limitations.md) for details.
 
 ## Team
 | Member | Proposed lead responsibility (confirm together) |
@@ -65,7 +65,7 @@ python src/staffing_percentile.py data/processed/ensemble-validation/forecasts.c
 python src/dashboard.py --output data/processed/dashboard/er_demand_forecaster.html
 ```
 
-Open the generated HTML in a browser or use the [live dashboard](https://er-demand-forecaster.vercel.app/). The live dashboard compares the point and upper-bound plans. The fourth command reproduces the separate [75th-percentile experiment](evidence/staffing-percentile.md). An optional Streamlit launcher is available after installing `requirements.txt`, via `python -m streamlit run src/dashboard.py`.
+Open the generated HTML in a browser or use the [live dashboard](https://er-demand-forecaster.vercel.app/). The live dashboard replays the 27 validation weeks and compares the point and upper-bound plans under simulated staffing assumptions. The final holdout appears as a summary result only. The fourth command reproduces the separate [75th-percentile experiment](evidence/staffing-percentile.md). An optional Streamlit launcher is available after installing `requirements.txt`, via `python -m streamlit run src/dashboard.py`.
 
 The dates have an exclusive end. Each weekly origin issues 21 eight-hour forecasts. The [final holdout evidence](evidence/week_14/README.md#final-holdout-and-robustness) gives the expected headline metrics. [Week 13](evidence/week_13/README.md#historical-staffing-simulation) documents the staffing assumptions. Generated files are stored locally under `data/processed/`.
 
