@@ -4,7 +4,7 @@ Three-member ML capstone exploring emergency department arrival forecasting and 
 
 **Status:** Iowa arrival audit, seasonal baselines, Poisson regression, random forest, and gradient boosting run on historical validation data. Seven-leaf boosting led on validation. The 80% prediction intervals have been evaluated on validation. The historical staffing simulation has been evaluated on validation. The historical dashboard is available as a local Streamlit app or a standalone HTML file.
 
-**Final evaluation.** Seven-leaf gradient boosting was selected on validation. Its final holdout MAE was 6.517 arrivals per shift over 525 shifts. The submission's holdout report is for that selected model. Its errors were larger on high-demand shifts. The dashboard opens with gradient boosting and compares methods and simulated staffing plans on validation weeks. See [Forecast Limitations and Validation Plan](evidence/forecast-limitations.md) for details.
+**Conclusion.** We selected seven-leaf gradient boosting on validation, where it achieved an MAE of **6.136 arrivals per shift** versus **6.275** for the weekday-and-shift baseline. In the original holdout comparison across **525 shifts**, boosting scored **6.517** versus **6.414** for the pre-specified baseline. Boosting’s validation advantage did not carry over, so the holdout provides no evidence that boosting improves on the baseline. See the [final evaluation](evidence/week_14/README.md#final-holdout-and-robustness) for the test protocol and the [limitations and next tests](evidence/forecast-limitations.md) for follow-up.
 
 ## Team
 | Member | Proposed lead responsibility (confirm together) |

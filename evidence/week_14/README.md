@@ -18,6 +18,8 @@ Validation selected seven-leaf gradient boosting over 39 weeks, with an MAE of 6
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Seven-leaf gradient boosting | **6.517** | 8.406 | 0.763 | 1.202 | 78.3% | 20.00 |
 
+**Conclusion.** We selected seven-leaf gradient boosting on validation, where it achieved an MAE of **6.136 arrivals per shift** versus **6.275** for the weekday-and-shift baseline. In the original holdout comparison across **525 shifts**, boosting scored **6.517** versus **6.414** for the pre-specified baseline. Boosting’s validation advantage did not carry over, so the holdout provides no evidence that boosting improves on the baseline.
+
 The holdout covered 25 complete forecast weeks from October 2, 2017 through March 25, 2018, for 525 shifts. The final six observed days fell outside the complete seven-day forecast window. MAE, RMSE, and interval width are in arrivals per shift. Seasonal MASE scales MAE by the mean absolute same-shift, prior-week difference computed before the holdout.
 
 | Shift start | Holdout shifts | Boosting MAE |
