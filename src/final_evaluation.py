@@ -92,13 +92,23 @@ def final_results(raw):
     # Calibration uses completed forecast errors available at each issue time.
     bounds = residual_intervals(forecasts, BOOSTING).assign(point_model=BOOSTING)
     interval_name = f"{BOOSTING}_residual"
-    holdout = forecasts.loc[forecasts["forecast_origin"].ge(HOLDOUT_START)]
+    holdout = forecasts.loc[forecasts["forecast_origin"].ge(HOLDOUT_START)].copy()
+    # Pre-specified benchmark (proposal): the weekday-and-shift average, refit at each issue time.
+    # It is reported for comparison only; boosting remains the validation-selected model.
+    benchmark = []
+    for origin, week in holdout.groupby("forecast_origin"):
+        history = shifts.loc[shifts.index < origin].dropna()
+        means = history.groupby([history.index.dayofweek, history.index.hour]).mean()
+        target = pd.DatetimeIndex(week["target_shift"])
+        groups = pd.MultiIndex.from_arrays([target.dayofweek, target.hour])
+        benchmark.append(pd.Series(means.reindex(groups).to_numpy(), index=week.index))
+    holdout[BASELINE] = pd.concat(benchmark)
     prior_history = shifts.loc[shifts.index + SHIFT <= VALIDATION_START].dropna()
     high_demand_threshold = int(np.ceil(prior_history.quantile(UPPER)))
     paired, coverage, high_demand = evaluate(
         holdout, {interval_name: bounds}, high_demand_threshold, models=[BOOSTING]
     )
-    metrics = score(holdout, [BOOSTING])
+    metrics = score(holdout, [BASELINE, BOOSTING])
     training = shifts.loc[shifts.index + SHIFT <= HOLDOUT_START]
     seasonal_scale = (training - training.shift(freq=WEEK)).abs().mean()
     metrics["mase"] = metrics["mae"] / seasonal_scale
