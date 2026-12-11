@@ -8,10 +8,10 @@ Three-member ML capstone exploring emergency department arrival forecasting and 
 
 ## Recommendation
 
-We recommend using the dashboard as a **planning aid** to explore how expected demand and uncertainty affect physician coverage options. Before using it to inform real staffing decisions, UI Health Care should compare seven-day forecasts with the weekday-and-shift baseline on recent hourly ED arrivals, paying particular attention to missed demand peaks. The hospital should also check the simulated coverage against actual physician staffing hours, patient acuity, and the number of admitted patients waiting for beds. See the [Forecast Limitations and Validation Plan](evidence/forecast-limitations.md) for the testing and approval process.
+We recommend using the dashboard as a **planning aid** to explore how expected demand and uncertainty affect physician coverage options. Before using it to inform real staffing decisions, UI Health Care should compare seven-day forecasts with the weekday-and-shift baseline on recent hourly ED arrivals, paying particular attention to missed demand peaks. The hospital should also check the simulated coverage against actual physician staffing hours, patient acuity, and the number of admitted patients waiting for beds. See the [Forecast Limitations and Validation Plan](evidence/forecast-limitations.md) for the testing and approval process. Use the weekday-and-shift average as the default forecast; boosting was selected on validation but did not beat it on the final holdout.
 
 ## Team
-| Member | Proposed lead responsibility (confirm together) |
+| Member | Proposed lead responsibility  |
 | --- | --- |
 | Maya Gerlach | Data audit and provenance |
 | Catarina Torres | Modeling and feature experiments |

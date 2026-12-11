@@ -30,7 +30,7 @@ The holdout covered 25 complete forecast weeks from October 2, 2017 through Marc
 
 The shift breakdown describes the selected model's error. On 57 high-demand shifts, boosting MAE was 11.53 and actual arrivals exceeded the upper bound in 56.1% of shifts. High demand means at least 77 actual arrivals, a cutoff set before validation. Holiday, game-day, and temperature diagnostics are descriptive. Observed temperature is used only to group errors after scoring. Staffing scenario comparisons stay in the validation evidence.
 
-[Evaluation history](../../AI_USE.md#evaluation-history) records the earlier benchmark comparison and the scope of this reporting change.
+[Evaluation history](../../AI_USE.md#prompt-and-verification-log) records the earlier benchmark comparison and the scope of this reporting change.
 
 ### Missing arrivals fallback
 
